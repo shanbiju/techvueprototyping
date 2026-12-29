@@ -4,6 +4,7 @@ import { Cpu, Plus, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { protoService } from '@/services/protoService';
 import type { ProtoCategory } from '@/types/domain';
+import { formatIstDateTime } from '@/utils/dates';
 
 export function PrintersStaffPage() {
   const { profile } = useAuth();
@@ -13,6 +14,7 @@ export function PrintersStaffPage() {
   const { data: printers = [] } = useQuery({
     queryKey: ['printers'],
     queryFn: () => protoService.listPrinters(),
+    refetchInterval: 10_000,
   });
 
   const { data: staff = [] } = useQuery({
@@ -88,14 +90,70 @@ export function PrintersStaffPage() {
           3D Printer Registry ({printers.length})
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {printers.map((p) => (
-            <div key={p.id} className="rounded-xl border border-slate-200 p-3.5 bg-slate-50">
-              <div className="font-bold text-sm text-[#040A2B]">{p.name}</div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                {p.technology} {p.model ? `· ${p.model}` : ''}
+          {printers.map((p) => {
+            const st = (p.live_status || 'OFFLINE').toUpperCase();
+            const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
+            const isDone = ['FINISH', 'FINISHED', 'COMPLETED'].includes(st);
+            return (
+              <div key={p.id} className="rounded-xl border border-slate-200 p-4 bg-slate-50 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-sm text-[#040A2B]">{p.name}</div>
+                    <div className="text-xs text-slate-500">
+                      {p.technology} {p.model ? `· ${p.model}` : ''}
+                      {p.ip_address ? ` · ${p.ip_address}` : ''}
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      isPrinting
+                        ? 'bg-sky-100 text-sky-800'
+                        : isDone
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : st === 'OFFLINE'
+                            ? 'bg-slate-200 text-slate-600'
+                            : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {st}
+                  </span>
+                </div>
+
+                {p.current_job && (
+                  <div className="text-xs font-medium text-slate-800 truncate" title={p.current_job}>
+                    Job: {p.current_job}
+                  </div>
+                )}
+
+                {(p.progress_pct !== null && p.progress_pct !== undefined && st !== 'OFFLINE') && (
+                  <div className="space-y-1">
+                    <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-[#0047B3]'}`}
+                        style={{ width: `${Math.min(100, Math.max(0, p.progress_pct))}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[11px] text-slate-600">
+                      <span>
+                        {p.progress_pct}%
+                        {p.total_layers ? ` (Layer ${p.current_layer ?? 0}/${p.total_layers})` : ''}
+                      </span>
+                      <span>
+                        {p.nozzle_temp ? `N${p.nozzle_temp}° / B${p.bed_temp ?? 0}°` : ''}
+                        {p.remaining_minutes ? ` · ${p.remaining_minutes}m left` : ''}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {p.last_telemetry_at && (
+                  <div className="text-[10px] text-slate-400">
+                    Live updated: {formatIstDateTime(p.last_telemetry_at)}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {isAdmin && (

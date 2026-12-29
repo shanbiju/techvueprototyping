@@ -84,6 +84,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const cases: SyncCaseInput[] = Array.isArray(body.cases) ? body.cases : [];
+    const printers = Array.isArray(body.printers) ? body.printers : [];
     const device = body.device as {
       device_key: string;
       computer_name: string;
@@ -107,8 +108,34 @@ Deno.serve(async (req) => {
       );
     }
 
+    if (printers.length > 0) {
+      const nowIso = new Date().toISOString();
+      const printerPayload = printers.map((p: Record<string, unknown>) => ({
+        name: String(p.name || ''),
+        technology: p.technology === 'FDM' ? 'FDM' : 'SLA',
+        default_category: p.default_category || (p.technology === 'FDM' ? 'FDM' : 'SLA_DENTAL'),
+        model: p.model ? String(p.model) : null,
+        ip_address: p.ip_address ? String(p.ip_address) : null,
+        serial_or_id: p.serial_or_id ? String(p.serial_or_id) : null,
+        live_status: p.live_status ? String(p.live_status) : 'OFFLINE',
+        progress_pct: typeof p.progress_pct === 'number' ? p.progress_pct : null,
+        remaining_minutes: typeof p.remaining_minutes === 'number' ? p.remaining_minutes : null,
+        current_layer: typeof p.current_layer === 'number' ? p.current_layer : null,
+        total_layers: typeof p.total_layers === 'number' ? p.total_layers : null,
+        current_job: p.current_job ? String(p.current_job).slice(0, 120) : null,
+        nozzle_temp: typeof p.nozzle_temp === 'number' ? p.nozzle_temp : null,
+        bed_temp: typeof p.bed_temp === 'number' ? p.bed_temp : null,
+        resin_or_material: p.resin_or_material ? String(p.resin_or_material).slice(0, 80) : null,
+        last_telemetry_at: nowIso,
+      })).filter((p: { name: string }) => p.name.length > 0);
+
+      if (printerPayload.length > 0) {
+        await adminClient.from('proto_printers').upsert(printerPayload, { onConflict: 'name' });
+      }
+    }
+
     if (cases.length === 0) {
-      return new Response(JSON.stringify({ upserted: 0 }), {
+      return new Response(JSON.stringify({ upserted: 0, printers_updated: printers.length }), {
         status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });

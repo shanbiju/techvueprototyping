@@ -1,0 +1,43 @@
+TECH VUE MOCHI - build a Windows installer (.exe) WITH PreFormServer bundled
+============================================================================
+
+--- ONE-TIME PREP: put PreFormServer inside this folder ---
+So the installer carries PreFormServer to every PC automatically:
+1. Find your PreFormServer folder (currently at C:\mochi\PreFormServer).
+2. COPY that whole folder INTO this build folder and name it exactly:
+       PreFormServer
+   So you end up with:  <this folder>\PreFormServer\PreFormServer.exe
+   (plus whatever other files/DLLs Formlabs shipped alongside it - copy ALL of them)
+
+--- BUILD (one time, ~5 min) ---
+1. Install Node.js LTS from nodejs.org
+2. Open Command Prompt in this folder:
+       npm install
+       npm run dist
+3. In the new  dist\  folder:  "Tech Vue Mochi Setup 1.0.0.exe"  <- your installer
+   (PreFormServer is now baked inside it)
+
+--- INSTALL ON ANY SHOP PC ---
+1. Copy "Tech Vue Mochi Setup 1.0.0.exe" to the PC and run it.
+   -> installs the app + PreFormServer together, Desktop + Start Menu shortcuts.
+2. Launch "Tech Vue Mochi" once.
+   -> It AUTO-ENABLES "Start with Windows" on first run, so it will
+      launch by itself on every boot from now on. Nothing to tick.
+   -> To turn auto-start OFF later: right-click tray icon -> untick "Start with Windows".
+
+--- WHAT'S AUTOMATIC NOW ---
+- PreFormServer: bundled in the installer, auto-started by the app, no manual copy.
+- Auto-start on boot: enabled automatically the first time the app runs.
+- The app finds the bundled PreFormServer by itself (falls back to
+  C:\mochi\PreFormServer if you ever run it un-bundled).
+
+--- PER-PC CONFIG (still in main.js, baked at BUILD time) ---
+- Bambu IPs / serials / access codes
+- WEATHER_LAT / WEATHER_LON  -> shop coordinates (currently Thrissur)
+- TRAIN numbers / times
+Edit main.js BEFORE building if a PC needs different values, then npm run dist.
+
+--- NOTE ---
+If you DON'T put a PreFormServer folder here before building, the installer
+still works - it just won't include PreFormServer, and the Form 4B page will
+show "PreFormServer off" until one is present. Everything else works.

@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 const projectRef = process.env.SUPABASE_PROJECT_REF || 'cissrywgdgbgmyltvtle';
-const sqlFile = path.resolve(__dirname, '../../supabase/migrations/0005_prototyping_logs.sql');
+const argFile = process.argv[2];
+const sqlFile = argFile
+  ? path.resolve(process.cwd(), argFile)
+  : path.resolve(__dirname, '../../supabase/migrations/0005_prototyping_logs.sql');
 
 if (!token) {
   console.error('Missing SUPABASE_ACCESS_TOKEN');

@@ -82,6 +82,18 @@ export interface ProtoPrinter {
   technology: 'FDM' | 'SLA';
   default_category: ProtoCategory | null;
   model: string | null;
+  ip_address?: string | null;
+  serial_or_id?: string | null;
+  live_status?: string | null;
+  progress_pct?: number | null;
+  remaining_minutes?: number | null;
+  current_layer?: number | null;
+  total_layers?: number | null;
+  current_job?: string | null;
+  nozzle_temp?: number | null;
+  bed_temp?: number | null;
+  resin_or_material?: string | null;
+  last_telemetry_at?: string | null;
   is_active: boolean;
   created_at: string;
 }

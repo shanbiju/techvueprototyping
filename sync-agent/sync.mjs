@@ -15,6 +15,7 @@ import {
   PRINTABLE_EXTENSIONS,
   buildCasesFromFileList,
 } from '../shared/caseParser.mjs';
+import { getPrinterSnapshot, startPrinterMonitor } from './printerMonitor.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STATE_FILE = path.join(__dirname, 'sync-state.json');
@@ -145,7 +146,7 @@ async function uploadBatch(cases, lastError = null) {
   const res = await fetch(endpoint, {
     method: 'POST',
     headers,
-    body: JSON.stringify({ device, cases }),
+    body: JSON.stringify({ device, cases, printers: getPrinterSnapshot() }),
   });
 
   if (!res.ok) {
@@ -231,8 +232,45 @@ async function runSyncCycle(reason = 'scheduled') {
   }
 }
 
+async function pushPrintersOnly(printers) {
+  try {
+    await fetch(`${SUPABASE_URL}/functions/v1/proto-sync-cases`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-sync-secret': SYNC_SECRET,
+        ...(ANON_KEY ? { apikey: ANON_KEY } : {}),
+      },
+      body: JSON.stringify({
+        device: {
+          device_key: `${os.hostname().toLowerCase()}-g-sync`,
+          computer_name: os.hostname(),
+          watch_root: WATCH_ROOT,
+        },
+        cases: [],
+        printers,
+      }),
+    });
+  } catch {
+    // Next scheduled cycle will retry
+  }
+}
+
 async function main() {
   log('INFO', `TechVue Prototyping Sync Agent starting. Watching: ${WATCH_ROOT}`);
+
+  if (!DRY_RUN) {
+    startPrinterMonitor((printers) => {
+      if (!ONCE_MODE) {
+        void pushPrintersOnly(printers);
+      }
+    });
+    if (ONCE_MODE) {
+      // Allow brief time for local MQTT/SDCP handshake before uploading snapshot
+      await new Promise((r) => setTimeout(r, 4500));
+    }
+  }
+
   await runSyncCycle('startup');
 
   if (ONCE_MODE || DRY_RUN) {

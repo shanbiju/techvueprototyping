@@ -1,0 +1,50 @@
+{
+  "name": "techvue-mochi",
+  "version": "1.0.0",
+  "description": "Tech Vue Mochi - print & rail monitor widget",
+  "author": "Tech Vue",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.techvue.mochi",
+    "productName": "Tech Vue Mochi",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "vendor/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "PreFormServer",
+        "to": "PreFormServer",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Tech Vue Mochi"
+    }
+  }
+}

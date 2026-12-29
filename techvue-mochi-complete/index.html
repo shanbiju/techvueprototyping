@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self' 'unsafe-inline' 'unsafe-eval'">
+<style>
+/* ============ GLASS THEME ============ */
+:root{
+  --glass: rgba(240,246,250,.30);
+  --glass-edge: rgba(255,255,255,.6);
+  --fg:#22303a; --dim:#5d707d; --faint:#8fa1ac;
+  --acc:#2e7d92; --ok:#2e9e64; --warn:#c8862b; --err:#c94f4f;
+  --trough: rgba(34,48,58,.16);
+}
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+html,body{background:transparent;overflow:hidden;height:100%;
+  font-family:"Segoe UI",sans-serif;color:var(--fg);font-weight:600}
+#root{height:100%;padding:6px}
+.app{position:relative;width:100%;height:100%;background:#ffffff;
+  border:1px solid #e2e8ee;border-radius:18px;overflow:hidden;
+  box-shadow:0 4px 16px rgba(20,40,55,.14)}
+.app.noac{background:#ffffff}
+/* collapsed taskbar-widget strip (bottom-left) */
+.strip{position:absolute;inset:0;display:none;align-items:center;gap:9px;
+  padding:0 12px;background:#ffffff;border:1px solid #e2e8ee;
+  border-radius:11px;box-shadow:0 3px 12px rgba(20,40,55,.16);cursor:pointer;
+  overflow:hidden}
+.app.docked{background:transparent!important;border:none!important;
+  box-shadow:none!important;cursor:default}
+.app.docked .strip{display:flex}
+.app.docked .hdr,.app.docked .rail,.app.docked .nav{opacity:0;
+  pointer-events:none}
+.strip .sdot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
+.strip .sdot.on{background:var(--acc);animation:pulse 1.4s infinite}
+.strip .sdot.ok{background:var(--ok)}
+.strip .sdot.err{background:var(--err)}
+.strip .sname{font-size:12px;font-weight:800;color:var(--fg);flex:none;min-width:26px}
+.strip .sbarwrap{flex:1;height:8px;background:var(--trough);border-radius:5px;
+  overflow:hidden;position:relative}
+.strip .sbar{height:100%;background:var(--acc);border-radius:5px;
+  transition:width .8s cubic-bezier(.3,.8,.3,1);position:relative}
+.strip .sbar::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  background-size:200% 100%;animation:shim 1.6s linear infinite}
+.strip .sbar.idle::after{animation:none}
+.strip .spct{font-size:12px;font-weight:800;color:var(--acc);flex:none;
+  min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.strip .slogo{font-size:11px;font-weight:800;color:var(--acc);flex:none;letter-spacing:.5px}
+.hdr,.nav{transition:opacity .28s ease}
+.rail{transition:transform .5s cubic-bezier(.22,.9,.28,1),opacity .28s ease}
+
+/* sleepy idle animation */
+.idlewrap{margin-top:22px;text-align:center;position:relative}
+.sleepy{animation:brth 3.2s ease-in-out infinite;transform-origin:center}
+@keyframes brth{50%{transform:scale(1.05)}}
+.sleepy .ln{fill:none;stroke:var(--dim);stroke-width:2;stroke-linecap:round}
+.zz{position:absolute;left:calc(50% + 56px);top:2px;width:40px;height:40px}
+.zz span{position:absolute;left:0;bottom:0;color:var(--acc);font-weight:800;
+  opacity:0;animation:zf 3.2s ease-out infinite}
+.zz span:nth-child(1){font-size:13px;animation-delay:0s}
+.zz span:nth-child(2){font-size:17px;animation-delay:1.05s}
+.zz span:nth-child(3){font-size:22px;animation-delay:2.1s}
+@keyframes zf{0%{opacity:0;transform:translate(0,0)}
+  20%{opacity:.9}100%{opacity:0;transform:translate(18px,-30px)}}
+.idletxt{font-size:13px;color:var(--dim);margin-top:6px}
+.fldet{margin-top:7px;font-size:11.5px;color:var(--dim);line-height:1.55}
+.fldet b{color:var(--fg)}
+.idlewrap.sm{margin-top:2px}
+.idlewrap.sm .zz{left:calc(50% + 38px);top:-4px}
+.idlewrap.sm .zz span:nth-child(1){font-size:9px}
+.idlewrap.sm .zz span:nth-child(2){font-size:12px}
+.idlewrap.sm .zz span:nth-child(3){font-size:15px}
+.idlewrap.sm .idletxt{font-size:11px;margin-top:2px}
+.app.shake{animation:shake .55s linear}
+@keyframes shake{0%,100%{transform:translate(0)}10%{transform:translate(-5px,2px)}
+ 25%{transform:translate(5px,-2px)}40%{transform:translate(-4px,-2px)}
+ 55%{transform:translate(4px,2px)}70%{transform:translate(-3px,1px)}
+ 85%{transform:translate(3px,-1px)}}
+.app.errflash{box-shadow:0 0 0 2px var(--err);animation:errp .5s linear 6}
+@keyframes errp{50%{box-shadow:0 0 0 0 transparent}}
+.hdr{position:absolute;top:0;left:0;right:0;height:34px;z-index:5;display:flex;
+  align-items:center;padding:0 14px;-webkit-app-region:drag}
+.hdr .brand{font-size:12.5px;font-weight:800;letter-spacing:.6px;color:var(--acc)}
+.hdr .page{margin-left:auto;font-size:10px;color:var(--faint);
+  text-transform:uppercase;letter-spacing:1px;margin-right:10px}
+.hdr .min{-webkit-app-region:no-drag;width:24px;height:21px;line-height:18px;
+  text-align:center;color:var(--dim);cursor:pointer;border-radius:6px;font-size:15px}
+.hdr .min:hover{background:rgba(0,0,0,.08)}
+.rail{position:absolute;top:30px;bottom:6px;left:0;right:0;display:flex;
+  width:900%;transition:transform .5s cubic-bezier(.22,.9,.28,1)}
+.pg{width:11.1111%;height:100%;padding:8px 30px;position:relative}
+.nav{position:absolute;top:50%;transform:translateY(-50%);z-index:6;font-size:20px;
+  color:var(--faint);cursor:pointer;padding:16px 6px;transition:color .2s}
+.nav:hover{color:var(--acc)}
+.navL{left:1px}.navR{right:1px}
+
+/* HOME */
+.home{display:flex;flex-direction:column;align-items:center;text-align:center}
+.clock{font-size:36px;font-weight:350;letter-spacing:1px;margin-top:4px;
+  font-variant-numeric:tabular-nums}
+.date{font-size:12px;color:var(--dim);margin-top:0}
+.stage{position:relative;height:96px;width:100%;margin-top:2px}
+/* WebGL 3D print scene container (home page only) */
+.t3{position:absolute;inset:0;overflow:hidden;border-radius:10px}
+.t3 canvas{display:block}
+
+/* AMS page */
+.amsrow{margin-top:6px}
+.amsrow .an{font-size:13px;font-weight:800;margin-bottom:4px}
+.slots{display:flex;gap:14px;align-items:flex-start}
+.slot{text-align:center;width:52px}
+.spoolc{position:relative;width:34px;height:34px;margin:0 auto;border-radius:50%;
+  border:4px solid #d7e0e7;background:#f2f6f9}
+.spoolc.full{border-color:var(--sc)}
+.spoolc.now{box-shadow:0 0 0 3px rgba(46,125,146,.35)}
+.spoolc::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;
+  transform:translate(-50%,-50%);border-radius:50%;background:#fff;
+  border:2px solid #c2ced7}
+.slot .stp{font-size:10.5px;margin-top:3px;color:var(--fg);font-weight:700}
+.slot .stp.empty{color:var(--faint);font-weight:600}
+.amsnone{margin-top:20px;font-size:12px;color:var(--dim);text-align:center}
+
+/* Weather page - animated scene */
+.wx{display:flex;flex-direction:column}
+.wxtop{display:flex;gap:14px;align-items:stretch;margin-top:2px}
+.wxscene{position:relative;width:132px;height:118px;border-radius:14px;
+  overflow:hidden;flex-shrink:0}
+.wxscene.sun{background:linear-gradient(180deg,#8fd3f4,#d8f1ff)}
+.wxscene.cloud{background:linear-gradient(180deg,#b9c8d4,#e9eff4)}
+.wxscene.rain{background:linear-gradient(180deg,#8fa7bc,#cfdde8)}
+.wxscene.storm{background:linear-gradient(180deg,#54637a,#8b9bad)}
+.wxscene.fog{background:linear-gradient(180deg,#cdd6dc,#eef2f5)}
+.wxscene.snow{background:linear-gradient(180deg,#b9cbdb,#f2f7fb)}
+.wxsun{position:absolute;left:46px;top:26px;width:40px;height:40px;
+  border-radius:50%;background:#ffd166;
+  box-shadow:0 0 24px 10px rgba(255,209,102,.55);
+  animation:wxpulse 3.2s ease-in-out infinite}
+@keyframes wxpulse{50%{box-shadow:0 0 34px 14px rgba(255,209,102,.75)}}
+.wxray{position:absolute;left:64px;top:44px;width:2px;height:60px;
+  margin-top:-30px;background:linear-gradient(transparent 30%,
+  rgba(255,209,102,.8) 46%,rgba(255,209,102,.8) 54%,transparent 70%);
+  transform-origin:center;animation:wxspin 14s linear infinite}
+@keyframes wxspin{to{transform:rotate(360deg)}}
+.wxcld{position:absolute;width:58px;height:20px;border-radius:12px;
+  background:rgba(255,255,255,.92);animation:wxdrift linear infinite}
+.wxcld::before{content:"";position:absolute;left:10px;top:-11px;width:24px;
+  height:24px;border-radius:50%;background:inherit}
+.wxcld::after{content:"";position:absolute;right:9px;top:-8px;width:18px;
+  height:18px;border-radius:50%;background:inherit}
+.wxscene.storm .wxcld{background:rgba(210,220,230,.95)}
+@keyframes wxdrift{from{transform:translateX(-80px)}
+  to{transform:translateX(150px)}}
+.wxdrop{position:absolute;top:-14px;width:2px;height:11px;border-radius:2px;
+  background:rgba(60,105,150,.65);transform:rotate(14deg);
+  animation:wxfall linear infinite}
+@keyframes wxfall{to{transform:translate(-28px,150px) rotate(14deg)}}
+.wxflake{position:absolute;top:-8px;width:5px;height:5px;border-radius:50%;
+  background:#fff;animation:wxsnow linear infinite}
+@keyframes wxsnow{to{transform:translate(-14px,150px)}}
+.wxfogband{position:absolute;left:-40%;width:180%;height:13px;
+  border-radius:8px;background:rgba(255,255,255,.55);
+  animation:wxfog ease-in-out infinite alternate}
+@keyframes wxfog{to{transform:translateX(26px)}}
+.wxflash{position:absolute;inset:0;background:#fff8d6;opacity:0;
+  animation:wxbolt 4.5s infinite}
+@keyframes wxbolt{0%,88%,94%,100%{opacity:0}90%,92%{opacity:.85}}
+.wxright{flex:1;display:flex;flex-direction:column;justify-content:center}
+.wxloc{font-size:11px;color:var(--dim);letter-spacing:.5px}
+.wxt{font-size:44px;font-weight:300;line-height:1.05}
+.wxt sup{font-size:17px;color:var(--dim)}
+.wxc{font-size:14px;font-weight:700;color:var(--fg)}
+.wxhl{font-size:12px;color:var(--dim);margin-top:3px}
+.wxhl b{color:var(--fg)}
+.wxchips{display:flex;gap:10px;margin-top:10px}
+.wxchip{flex:1;background:#f1f5f8;border-radius:11px;padding:7px 4px;
+  text-align:center}
+.wxchip .v{font-size:15px;font-weight:800}
+.wxchip .l{font-size:9.5px;color:var(--dim);margin-top:1px;
+  text-transform:uppercase;letter-spacing:.5px}
+.bsub{font-size:12px;letter-spacing:6px;color:var(--dim)}
+.btag{font-size:9.5px;color:var(--faint);margin-top:2px}
+.chev{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+  color:var(--faint);font-size:13px;cursor:pointer}
+
+/* PRINTER pages */
+.prow{display:flex;align-items:center;gap:9px;margin-top:8px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--dim)}
+.dot.on{background:var(--acc);animation:pulse 1.4s infinite}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.err{background:var(--err)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(46,125,146,.22)}}
+.pname{font-weight:800;font-size:16px}
+.pstat{font-size:13px;color:var(--dim)}
+.pstat.on{color:var(--acc)}.pstat.ok{color:var(--ok);animation:soft 1s infinite}
+.pstat.err{color:var(--err)}
+@keyframes soft{50%{opacity:.35}}
+.temps{margin-left:auto;font-size:12px;color:var(--dim)}
+.job{margin-top:8px;font-size:13px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.bigrow{display:flex;align-items:baseline;margin-top:8px}
+.bigpct{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums}
+.tleft{margin-left:auto;text-align:right}
+.tleft .a{font-size:13.5px}.tleft .b{font-size:11px;color:var(--dim)}
+.tbar{height:12px;background:var(--trough);border-radius:7px;overflow:hidden;margin-top:6px}
+.tbar>i{display:block;height:100%;background:var(--acc);border-radius:6px;width:0%;
+  transition:width .8s cubic-bezier(.3,.8,.3,1);position:relative}
+.tbar>i::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  background-size:200% 100%;animation:shim 1.6s linear infinite}
+.tbar.idle>i::after{animation:none}
+@keyframes shim{from{background-position:180% 0}to{background-position:-80% 0}}
+.layers{margin-top:10px;font-size:12px;color:var(--dim)}
+.lbar{height:4px;background:var(--trough);border-radius:2px;margin-top:5px}
+.lbar>i{display:block;height:100%;background:var(--faint);border-radius:2px;transition:width .8s}
+.idlemsg{margin-top:16px;font-size:13px;color:var(--dim)}
+.errmsg{margin-top:16px;font-size:13px;color:var(--err)}
+
+/* TIMERS */
+.pgT{display:flex;flex-direction:column;justify-content:center;
+  height:100%;gap:10px;padding:6px 24px}
+.tcard{background:#f4f8fa;border:1px solid #e2ecf1;border-radius:12px;
+  padding:8px 10px}
+.tcard .thd{display:flex;align-items:center;justify-content:center;
+  gap:6px;margin-bottom:3px}
+.tcard .thd .pd{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.tcard .thd .tt{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--fg)}
+.setg{display:flex;align-items:center;justify-content:center;gap:12px}
+.spin{display:flex;flex-direction:column;align-items:center;gap:0}
+.spin b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;
+  line-height:20px;min-width:32px}
+.colon{font-size:18px;font-weight:800;color:var(--dim)}
+.arr{color:var(--acc);cursor:pointer;font-size:9px;line-height:10px;
+  padding:1px 10px;border-radius:5px;user-select:none}
+.arr:hover{background:rgba(46,125,146,.14)}
+.arr:active{transform:scale(.82)}
+.go{border:1.6px solid var(--ok);color:var(--ok);font-size:10px;
+  font-weight:800;padding:5px 12px;border-radius:8px;cursor:pointer;
+  letter-spacing:.5px}
+.go:hover{background:rgba(46,158,100,.14)}
+.go.big{margin-left:6px}
+.stop{border-color:var(--err);color:var(--err)}
+.tset{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:22px}
+.tset .spin b{font-size:44px;line-height:44px;min-width:62px}
+.tset .spin small{font-size:10px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:1px;margin-top:2px}
+.tset .colon{font-size:38px;margin-top:-14px}
+.tset .arr{font-size:15px;padding:3px 22px}
+.go.start{display:block;width:calc(100% - 8px);margin:22px auto 0;text-align:center;
+  font-size:15px;padding:13px 0;border-radius:12px}
+.go.cancel{display:block;width:calc(100% - 8px);margin:16px auto 0;text-align:center;
+  font-size:13px;padding:11px 0;border-radius:12px}
+.presets{display:flex;justify-content:center;gap:6px;margin-top:6px}
+.preset{font-size:10px;font-weight:700;color:var(--acc);background:#fff;
+  border:1.3px solid #cfe0e6;border-radius:20px;padding:3px 12px;cursor:pointer}
+.preset:hover{background:var(--acc);color:#fff;border-color:var(--acc)}
+.preset:active{transform:scale(.9)}
+.cd{font-size:20px;font-weight:800;color:var(--acc);text-align:center;
+  font-variant-numeric:tabular-nums}
+.cd.up{color:var(--ok);animation:soft 1s infinite}
+.cdbar{height:7px;background:#dbe6ec;border-radius:5px;overflow:hidden;margin-top:6px}
+.cdbar>i{display:block;height:100%;background:var(--acc);border-radius:5px;
+  transition:width 1s linear}
+.tinfo{font-size:9.5px;color:var(--dim);margin-top:4px;text-align:center}
+.tclear{display:block;margin:6px auto 0;border:1.5px solid var(--err);
+  color:var(--err);font-size:10px;font-weight:700;padding:3px 14px;
+  border-radius:8px;cursor:pointer;width:fit-content}
+.tclear:hover{background:rgba(201,79,79,.1)}
+
+/* TRAIN */
+.track{position:relative;height:42px;margin-top:20px}
+.rl{position:absolute;left:4px;right:4px;bottom:8px;height:4px;
+  background:var(--trough);border-radius:2px}
+.rf{position:absolute;left:4px;bottom:8px;height:4px;background:var(--acc);
+  border-radius:2px;transition:width 1s}
+.loco{position:absolute;bottom:12px;width:30px;height:16px;transition:left 1s;
+  transform:scale(1.4);transform-origin:bottom center}
+.loco .boiler{position:absolute;right:0;bottom:3px;width:19px;height:8px;
+  background:var(--acc);border-radius:2px 4px 4px 2px}
+.loco .cab{position:absolute;left:2px;bottom:3px;width:9px;height:13px;
+  background:var(--acc);border-radius:2px 2px 1px 1px}
+.loco .funnel{position:absolute;right:2px;bottom:10px;width:4px;height:6px;
+  background:var(--acc);border-radius:1px 1px 0 0}
+.loco .dome{position:absolute;right:9px;bottom:10px;width:5px;height:3px;
+  background:var(--acc);border-radius:2px 2px 0 0}
+.loco .wh{position:absolute;bottom:-1px;width:6px;height:6px;border-radius:50%;
+  border:1.6px solid var(--fg);animation:spinw .8s linear infinite}
+@keyframes spinw{to{transform:rotate(360deg)}}
+.loco .wh::after{content:"";position:absolute;left:45%;top:0;width:1px;
+  height:100%;background:var(--fg)}
+.w1{left:1px}.w2{left:9px}.w3{right:3px}
+.puffs span{position:absolute;right:1px;bottom:16px;width:5px;height:5px;
+  border-radius:50%;background:var(--faint);opacity:0;animation:puff 1.8s linear infinite}
+.puffs span:nth-child(2){animation-delay:.6s}
+.puffs span:nth-child(3){animation-delay:1.2s}
+@keyframes puff{0%{opacity:.8;transform:translate(0,0) scale(.6)}
+  100%{opacity:0;transform:translate(-14px,-14px) scale(2)}}
+.stn{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);
+  margin-top:3px;padding:0 2px}
+.tl1{margin-top:10px;font-size:14px}
+.tl2{margin-top:5px;font-size:12px;color:var(--dim)}
+.upd{position:absolute;bottom:6px;right:30px;font-size:10.5px;color:var(--faint)}
+.fx{position:absolute;inset:0;z-index:9;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="./vendor/react.production.min.js"></script>
+<script src="./vendor/react-dom.production.min.js"></script>
+<script src="./vendor/htm.js"></script>
+<script>
+const h = htm.bind(React.createElement);
+const { useState, useEffect, useRef, useCallback } = React;
+const PAGES = ["HOME","WEATHER","H2D","X1C","F4","P1","P2","P3","TRAIN"];
+const CYC = "6s";   // cat juggle cycle length
+
+/* ---- sounds ---- */
+let AC=null;
+function tone(f,d,t0=0,vol=.12){try{
+  AC=AC||new AudioContext();
+  const o=AC.createOscillator(),g=AC.createGain();
+  o.frequency.value=f;o.type="sine";
+  g.gain.setValueAtTime(0,AC.currentTime+t0);
+  g.gain.linearRampToValueAtTime(vol,AC.currentTime+t0+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+t0+d);
+  o.connect(g).connect(AC.destination);
+  o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+.05);
+}catch(e){}}
+const ding=()=>{tone(1318,.28);tone(1760,.4,.12);};
+const uhoh=()=>{tone(330,.25,0,.09);tone(262,.3,.18,.09);};
+
+/* ---- fireworks ---- */
+let fxParts=[];
+function fireworks(w,hh){
+  const cols=["#2e7d92","#2e9e64","#c8862b","#c94f4f","#7c5cbf","#d4a017"];
+  for(let b=0;b<4;b++){
+    const bx=30+Math.random()*(w-60),by=26+Math.random()*(hh*.5),
+          t0=performance.now()+b*320,c=cols[(Math.random()*cols.length)|0];
+    for(let i=0;i<26;i++){const a=Math.random()*6.283,v=40+Math.random()*110;
+      fxParts.push({bx,by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t0,
+                    life:900+Math.random()*700,c});}}
+}
+function Fx(){
+  const ref=useRef(null);
+  useEffect(()=>{
+    let run=true;
+    const cv=ref.current,cx=cv.getContext("2d");
+    function loop(now){
+      if(!run)return;
+      cv.width=cv.clientWidth;cv.height=cv.clientHeight;
+      if(fxParts.length){
+        fxParts=fxParts.filter(p=>{
+          const t=(now-p.t0)/1000;if(t<0)return true;
+          if(t*1000>p.life)return false;
+          const x=p.bx+p.vx*t,y=p.by+p.vy*t+70*t*t;
+          cx.globalAlpha=1-(t*1000/p.life);cx.fillStyle=p.c;
+          cx.fillRect(x-1.4,y-1.4,2.8,2.8);return true;});
+        cx.globalAlpha=1;}
+      requestAnimationFrame(loop);}
+    requestAnimationFrame(loop);
+    return()=>{run=false};
+  },[]);
+  return h`<canvas class="fx" ref=${ref}/>`;
+}
+
+/* ---- home: clock + juggling cat ---- */
+function Clock(){
+  const [n,setN]=useState(new Date());
+  useEffect(()=>{const i=setInterval(()=>setN(new Date()),250);
+    return()=>clearInterval(i);},[]);
+  return h`<div>
+    <div class="clock">${n.toLocaleTimeString("en-GB")}</div>
+    <div class="date">${n.toLocaleDateString("en-GB",
+      {weekday:"long",day:"numeric",month:"long",year:"numeric"})}</div></div>`;
+}
+function Home({nav,active}){
+  const ref=useRef(null);
+  useEffect(()=>{
+    const iv=setInterval(()=>{
+      if(window.mochi3D&&ref.current){
+        window.mochi3D.mount(ref.current);clearInterval(iv);}
+    },200);
+    return()=>clearInterval(iv);
+  },[]);
+  useEffect(()=>{ if(window.mochi3D)window.mochi3D.setActive(active); },[active]);
+  return h`<div class="pg home">
+    <${Clock}/>
+    <div class="stage"><div class="t3" ref=${ref}/></div>
+    <div class="bsub">M O C H I</div>
+  </div>`;
+}
+
+/* ---- printer page ---- */
+function IdleArt({small}){
+  return h`<div class=${"idlewrap"+(small?" sm":"")}>
+    <div class="zz"><span>z</span><span>z</span><span>z</span></div>
+    <svg class="sleepy" width=${small?76:120} height=${small?55:87} viewBox="0 0 66 48">
+      <rect class="ln" x="7" y="5" width="52" height="30" rx="6"/>
+      <rect class="ln" x="19" y="11" width="28" height="14" rx="3"/>
+      <path class="ln" d="M25 17 q2.6 2.4 5.2 0"/>
+      <path class="ln" d="M36 17 q2.6 2.4 5.2 0"/>
+      <path class="ln" style=${{strokeWidth:1.6}} d="M31 21.5 q2 1.6 4 0"/>
+      <line class="ln" x1="15" y1="42" x2="51" y2="42"/>
+      <line class="ln" x1="20" y1="35" x2="20" y2="42"/>
+      <line class="ln" x1="46" y1="35" x2="46" y2="42"/>
+    </svg>
+    <div class="idletxt">idle — nothing printing</div>
+  </div>`;
+}
+function jobName(s){
+  const clean = t => String(t||"").split("/").pop().split("\\").pop()
+      .replace(/\.(gcode\.3mf|3mf|gcode|form|ctb)$/i,"");
+  const isSettings = t => /walls|infill|\d+\s*mm\s*layer|min\d+\s*s|\d+h\s*\d+m|,\s*a\d+$/i.test(t);
+  const isPlate = t => /^plate[_ ]?\d*$/i.test(t);
+  const sub = clean(s.job), file = clean(s.jobf);
+  if (sub && !isSettings(sub) && !isPlate(sub)) return sub;   // real task name
+  if (file && !isPlate(file) && !isSettings(file)) return file; // real filename
+  return sub || file || "";   // last resort: show whatever we have, never blank
+}
+function Printer({k,title,s,fin}){
+  s=s||{};
+  const st=String(s.st||"?");
+  const on=["RUNNING","PRINTING","PREPARE"].includes(st);
+  const ok=["FINISH","FINISHED"].includes(st);
+  const bad=st==="offline"||st.toLowerCase().startsWith("err");
+  const freshDone = ok && fin && (Date.now()-fin < 30*60000);
+  const staleDone = ok && !freshDone;
+  const cls=on?"on":freshDone?"ok":bad?"err":st.includes("PAUSE")?"warn":"";
+  let temps="";
+  if(s.nt!==undefined){temps=`N${Math.round(s.nt)}°`;
+    if(s.bt!==undefined)temps+=` B${Math.round(s.bt)}°`;}
+  else if(s.model){temps=String(s.model).replace(/Sonic Mighty /i,"");}  // Phrozen: show "Revo 14K"
+  const name=jobName(s);
+  const jobLine=[name,s.mat].filter(Boolean).join("  ·  ");
+  const statTxt = on?st : freshDone?"COMPLETED" : staleDone?"IDLE" : st;
+
+  if(freshDone){
+    return h`<div class="pg">
+      <div class="prow"><span class=${"dot ok"}/><span class="pname">${title}</span>
+        <span class="pstat ok">COMPLETED</span><span class="temps">${temps}</span></div>
+      <div class="job">${jobLine||"—"}</div>
+      <div style=${{marginTop:"16px",textAlign:"center"}}>
+        <div style=${{fontSize:"26px",color:"var(--ok)"}}>✓</div>
+        <div style=${{fontSize:"11px",color:"var(--ok)",fontWeight:700}}>
+          Print completed</div>
+        <div style=${{fontSize:"9.5px",color:"var(--dim)",marginTop:"2px"}}>
+          finished at ${new Date(fin).toLocaleTimeString("en-GB",
+            {hour:"2-digit",minute:"2-digit"})}</div></div></div>`;
+  }
+  if(staleDone){
+    return h`<div class="pg">
+      <div class="prow"><span class="dot"/><span class="pname">${title}</span>
+        <span class="pstat">IDLE</span><span class="temps">${temps}</span></div>
+      <${IdleArt}/></div>`;
+  }
+  let finEl=null;
+  if(s.min!==undefined){
+    const m=s.min|0;
+    finEl=h`<div class="tleft">
+      <div class="a">${(m/60)|0}h ${String(m%60).padStart(2,"0")}m left</div>
+      <div class="b">finish ~${new Date(Date.now()+m*60000)
+        .toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div></div>`;}
+  const paused = st.includes("PAUSE");
+  const showProg = (on || paused) && s.pc !== undefined;
+  const showTimeOnly = (on || paused) && s.pc === undefined && s.min !== undefined;
+  return h`<div class="pg">
+    <div class="prow"><span class=${"dot "+cls}/><span class="pname">${title}</span>
+      <span class=${"pstat "+cls}>${statTxt}</span><span class="temps">${temps}</span></div>
+    <div class="job">${jobLine||"—"}</div>
+    ${k==="F4"&&(s.cart||s.tank||s.cml!==undefined||s.plat)&&h`<div class="fldet">
+      ${s.cart&&h`<div>Resin: <b>${s.cart}</b>${s.cml!==undefined?` · ~${s.cml} mL left`:""}</div>`}
+      ${s.tank&&h`<div>Tank: <b>${s.tank}</b></div>`}
+      ${s.plat&&h`<div>Build platform: <b>${s.plat}</b></div>`}
+    </div>`}
+    ${showProg&&h`<div>
+      <div class="bigrow"><span class="bigpct">${Math.round(s.pc)}%</span>${finEl}</div>
+      <div class="tbar">
+        <i style=${{width:s.pc+"%",
+          background:bad?"var(--err)":"var(--acc)"}}/></div></div>`}
+    ${showTimeOnly&&h`<div class="bigrow" style=${{marginTop:"12px"}}>
+      <span class="bigpct">${(s.min/60)|0}h ${String((s.min|0)%60).padStart(2,"0")}m</span>
+      <div class="tleft"><div class="a">remaining</div>
+        <div class="b">finish ~${new Date(Date.now()+(s.min|0)*60000)
+          .toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</div></div></div>`}
+    ${showProg&&s.l!==undefined&&h`<div>
+      <div class="layers">Layer ${s.l} / ${s.lt||0}</div>
+      <div class="lbar"><i style=${{width:(s.lt?100*s.l/s.lt:0)+"%"}}/></div></div>`}
+    ${st==="offline"?h`<div class="errmsg">printer unreachable on LAN</div>`
+      :(!on&&!paused)&&h`<${IdleArt} small=${k==="F4"&&!!(s.cart||s.tank||s.plat)}/>`}
+  </div>`;
+}
+
+/* ---- timers ---- */
+function useTimers(){
+  const [T,setT]=useState(()=>JSON.parse(localStorage.getItem("tv_timers")||
+    '{"P1":{"end":0,"dur":0,"done":false},"P2":{"end":0,"dur":0,"done":false}}'));
+  const [SET,setSET]=useState(()=>JSON.parse(localStorage.getItem("tv_set2")||
+    '{"P1":{"h":0,"m":30},"P2":{"h":0,"m":30}}'));
+  useEffect(()=>{localStorage.setItem("tv_timers",JSON.stringify(T));},[T]);
+  useEffect(()=>{localStorage.setItem("tv_set2",JSON.stringify(SET));},[SET]);
+  return {T,setT,SET,setSET};
+}
+function RevoTimer({k,tm,onDone}){
+  const {T,setT,SET,setSET}=tm;
+  const t=T[k],s=SET[k];
+  const bump=(f,d,max)=>setSET(p=>({...p,[k]:{...p[k],
+      [f]:((p[k][f]+d)%max+max)%max}}));
+  const start=()=>{const sec=s.h*3600+s.m*60;if(!sec)return;
+    setT(p=>({...p,[k]:{end:Date.now()+sec*1000,dur:sec*1000,done:false}}));};
+  const clear=()=>setT(p=>({...p,[k]:{end:0,dur:0,done:false}}));
+
+  if(!t.end)return h`<div class="pg">
+    <div class="prow"><span class="dot"/><span class="pname">${k}</span>
+      <span class="pstat">REVO \u00b7 idle</span></div>
+    <div class="tset">
+      <div class="spin"><span class="arr" onClick=${()=>bump("h",1,24)}>\u25b2</span>
+        <b>${String(s.h).padStart(2,"0")}</b>
+        <span class="arr" onClick=${()=>bump("h",-1,24)}>\u25bc</span>
+        <small>hrs</small></div>
+      <span class="colon">:</span>
+      <div class="spin"><span class="arr" onClick=${()=>bump("m",5,60)}>\u25b2</span>
+        <b>${String(s.m).padStart(2,"0")}</b>
+        <span class="arr" onClick=${()=>bump("m",-5,60)}>\u25bc</span>
+        <small>min</small></div>
+    </div>
+    <span class="go start" onClick=${start}>START</span></div>`;
+
+  const rem=t.end-Date.now();
+  if(rem<=0){
+    if(!t.done){setT(p=>({...p,[k]:{...p[k],done:true}}));onDone(k);}
+    return h`<div class="pg">
+      <div class="prow"><span class="dot ok"/><span class="pname">${k}</span>
+        <span class="pstat ok">REVO \u00b7 done</span></div>
+      <div class="bigrow"><span class="bigpct" style=${{color:"var(--ok)"}}>DONE</span></div>
+      <div class="tbar"><i style=${{width:"100%",background:"var(--ok)"}}/></div>
+      <span class="go stop cancel" onClick=${clear}>CLEAR</span></div>`;}
+
+  const pct=100*(1-rem/t.dur);
+  const hh=(rem/3.6e6)|0,mm=((rem/6e4)|0)%60,ss=((rem/1e3)|0)%60;
+  return h`<div class="pg">
+    <div class="prow"><span class="dot on"/><span class="pname">${k}</span>
+      <span class="pstat on">REVO \u00b7 running</span></div>
+    <div class="bigrow">
+      <span class="bigpct">${String(hh).padStart(2,"0")}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}</span>
+      <div class="tleft"><div class="a">${pct.toFixed(0)}% done</div>
+        <div class="b">ends ${new Date(t.end).toLocaleTimeString("en-GB",
+          {hour:"2-digit",minute:"2-digit"})}</div></div></div>
+    <div class="tbar"><i style=${{width:pct+"%"}}/></div>
+    <span class="go stop cancel" onClick=${clear}>CANCEL</span></div>`;
+}
+function RevoPage({k,tm,onDone}){
+  const [,force]=useState(0);
+  useEffect(()=>{const i=setInterval(()=>force(x=>x+1),1000);
+    return()=>clearInterval(i);},[]);
+  return h`<${RevoTimer} k=${k} tm=${tm} onDone=${onDone}/>`;
+}
+
+/* ---- train ---- */
+function Train({t}){
+  t=t||{};
+  const st=t.st||"no data";
+  if(st!=="running"){
+    const nice={"not-started":"not started yet","completed":"journey completed",
+      "cancelled":"CANCELLED","inactive":"tracking starts 5:45 PM"}[st]||st;
+    return h`<div class="pg">
+      <div class="prow"><span class="pname">TRAIN ${t._no||""}</span></div>
+      <div class="idlemsg" style=${{marginTop:"26px",
+        ...(st==="cancelled"?{color:"var(--err)",fontWeight:700}:{})}}>${nice}</div>
+      ${t.up&&h`<div class="upd">updated ${t.up}</div>`}</div>`;}
+  const pr=Math.min(1,Math.max(0,t.pr||0)),dm=t.dm|0;
+  const extra=[t.sp!==undefined?t.sp+" km/h":"",t.eta?"ETA "+t.eta:"",
+    t.pf?"platform "+t.pf:""].filter(Boolean).join(" · ");
+  return h`<div class="pg">
+    <div class="prow"><span class="pname">TRAIN ${t._no||""}</span>
+      <span style=${{marginLeft:"auto",fontSize:"11px",
+        color:dm?"var(--warn)":"var(--ok)"}}>${dm?("late "+dm+" min"):"on time"}</span></div>
+    <div class="track">
+      <div class="rl"/>
+      <div class="rf" style=${{width:`calc(${(pr*100).toFixed(1)}% - 8px)`}}/>
+      <div class="loco" style=${{left:`calc(${(pr*100).toFixed(1)}% - 15px)`}}>
+        <span class="puffs"><span/><span/><span/></span>
+        <span class="boiler"/><span class="cab"/><span class="funnel"/>
+        <span class="dome"/><span class="wh w1"/><span class="wh w2"/>
+        <span class="wh w3"/></div></div>
+    <div class="stn"><span>${t.pv||""}</span><span>${t.nx||""}</span></div>
+    <div class="tl1">Next stop: <b>${t.nn||""}</b></div>
+    <div class="tl2">${extra}</div>
+    ${t.up&&h`<div class="upd">updated ${t.up}</div>`}</div>`;
+}
+
+/* ---- AMS page ---- */
+function AmsRow({name,s}){
+  s=s||{};
+  const slots=(Array.isArray(s.ams)&&s.ams.length)
+    ? s.ams
+    : [0,1,2,3].map(i=>({id:i,t:"",c:""}));   // AMS off/disconnected -> empty rack
+  return h`<div class="amsrow">
+    <div class="an">${name}</div>
+    <div class="slots">
+      ${slots.slice(0,4).map(sl=>h`<div class="slot" key=${sl.id}>
+        <div class=${"spoolc"+(sl.t?" full":"")+(sl.now?" now":"")}
+             style=${sl.t?{"--sc":"#"+(sl.c||"9fb3bf")}:{}}/>
+        <div class=${"stp"+(sl.t?"":" empty")}>${sl.t||"empty"}</div>
+      </div>`)}
+      ${s.ext&&s.ext.t&&h`<div class="slot">
+        <div class="spoolc full" style=${{"--sc":"#"+(s.ext.c||"9fb3bf")}}/>
+        <div class="stp">${s.ext.t}·EXT</div></div>`}
+    </div>
+  </div>`;
+}
+function Ams({s1,s2}){
+  return h`<div class="pg">
+    <${AmsRow} name="H2D" s=${s1}/>
+    <${AmsRow} name="X1C" s=${s2}/>
+  </div>`;
+}
+
+/* ---- Weather page ---- */
+const WX_MAP={0:["sun","Clear"],1:["sun","Mostly clear"],2:["cloud","Partly cloudy"],
+  3:["cloud","Overcast"],45:["fog","Fog"],48:["fog","Fog"],
+  51:["rain","Drizzle"],53:["rain","Drizzle"],55:["rain","Drizzle"],
+  61:["rain","Light rain"],63:["rain","Rain"],65:["rain","Heavy rain"],
+  66:["rain","Freezing rain"],67:["rain","Freezing rain"],
+  71:["snow","Snow"],73:["snow","Snow"],75:["snow","Heavy snow"],77:["snow","Snow"],
+  80:["rain","Showers"],81:["rain","Showers"],82:["storm","Heavy showers"],
+  95:["storm","Thunderstorm"],96:["storm","Thunderstorm"],99:["storm","Thunderstorm"]};
+
+function WxScene({kind,code}){
+  const heavy=[55,63,65,81,82,95,96,99].includes(code);
+  const bits=React.useMemo(()=>{
+    const r=[];
+    if(kind==="sun"){
+      for(let i=0;i<6;i++)r.push(h`<span class="wxray" key=${"r"+i}
+        style=${{animationDelay:(-i*14/6)+"s"}}/>`);
+      r.push(h`<span class="wxsun" key="s"/>`);
+      r.push(h`<span class="wxcld" key="c" style=${{top:"78px",opacity:.7,
+        animationDuration:"16s",animationDelay:"-6s"}}/>`);
+    }
+    if(kind==="cloud"||kind==="rain"||kind==="storm"){
+      const n=kind==="cloud"?3:2;
+      for(let i=0;i<n;i++)r.push(h`<span class="wxcld" key=${"c"+i}
+        style=${{top:(10+i*26)+"px",
+          animationDuration:(13+i*4)+"s",animationDelay:(-i*5)+"s"}}/>`);
+    }
+    if(kind==="rain"||kind==="storm"){
+      const n=heavy?18:11;
+      for(let i=0;i<n;i++)r.push(h`<span class="wxdrop" key=${"d"+i}
+        style=${{left:(4+Math.random()*124)+"px",
+          animationDuration:(heavy?.7:1.1)+Math.random()*.5+"s",
+          animationDelay:(-Math.random()*2)+"s"}}/>`);
+    }
+    if(kind==="storm")r.push(h`<span class="wxflash" key="f"/>`);
+    if(kind==="snow")
+      for(let i=0;i<14;i++)r.push(h`<span class="wxflake" key=${"n"+i}
+        style=${{left:(4+Math.random()*124)+"px",
+          animationDuration:2.2+Math.random()*1.6+"s",
+          animationDelay:(-Math.random()*3)+"s"}}/>`);
+    if(kind==="fog")
+      for(let i=0;i<4;i++)r.push(h`<span class="wxfogband" key=${"g"+i}
+        style=${{top:(16+i*26)+"px",
+          animationDuration:(4+i*1.3)+"s",animationDelay:(-i*1.2)+"s"}}/>`);
+    return r;
+  },[kind,code]);
+  return h`<div class=${"wxscene "+kind}>${bits}</div>`;
+}
+
+function Weather({w}){
+  w=w||{};
+  if(w.t===undefined)
+    return h`<div class="pg wx"><div class="wxc" style=${{marginTop:"44px",
+      textAlign:"center",fontWeight:600,color:"var(--dim)"}}>
+      ${w.st==="offline"?"weather unavailable":"loading weather..."}</div></div>`;
+  const [kind,label]=WX_MAP[w.code]||["cloud","—"];
+  return h`<div class="pg wx">
+    <div class="wxtop">
+      <${WxScene} kind=${kind} code=${w.code}/>
+      <div class="wxright">
+        ${w.loc&&h`<div class="wxloc">${w.loc}</div>`}
+        <div class="wxt">${w.t}<sup>°C</sup></div>
+        <div class="wxc">${label}</div>
+        <div class="wxhl">H <b>${w.hi}°</b> · L <b>${w.lo}°</b></div>
+      </div>
+    </div>
+    <div class="wxchips">
+      <div class="wxchip"><div class="v">${w.rain??"—"}%</div><div class="l">rain</div></div>
+      <div class="wxchip"><div class="v">${w.w}</div><div class="l">km/h wind</div></div>
+      <div class="wxchip"><div class="v">${w.h}%</div><div class="l">humidity</div></div>
+    </div>
+  </div>`;
+}
+
+/* ---- App ---- */
+function App(){
+  const [S,setS]=useState({});
+  const [page,setPage]=useState(0);
+  const [fxKey,setFxKey]=useState(0);
+  const prevSt=useRef({});
+  const finAt=useRef({});
+  const prevSrr=useRef(false);
+  const lastInteract=useRef(0);
+  const appRef=useRef(null);
+  const tm=useTimers();
+  const trainOn=!!S._train_on;
+  const [docked,setDocked]=useState(false);
+  const [stripIdx,setStripIdx]=useState(0);
+  useEffect(()=>{ window.mochi.onDockState(d=>setDocked(d)); },[]);
+  // cycle the collapsed strip through printers that are printing
+  useEffect(()=>{
+    if(!docked)return;
+    const i=setInterval(()=>setStripIdx(x=>x+1),3500);
+    return()=>clearInterval(i);
+  },[docked]);
+
+  const step=useCallback((i,d)=>{
+    do{i=(i+d+PAGES.length)%PAGES.length;}
+    while(PAGES[i]==="TRAIN"&&!trainOn);
+    return i;},[trainOn]);
+  const nav=d=>{lastInteract.current=Date.now();setPage(p=>step(p,d));};
+
+  useEffect(()=>{const i=setInterval(()=>{
+    if(Date.now()-lastInteract.current>12000)setPage(p=>step(p,1));},7000);
+    return()=>clearInterval(i);},[step]);
+
+  useEffect(()=>{
+    window.mochi.onState(s=>{
+      for(const[k,ttl]of[["H2D","H2D"],["X1C","X1C"],["F4","FORM 4B"],
+                         ["P1","P1 Revo"],["P2","P2 Revo"],["P3","P3 Revo"]]){
+        const st=String((s[k]||{}).st||""),pv=prevSt.current[k]||"";
+        if(st!==pv){
+          if(["FINISH","FINISHED"].includes(st)&&
+             ["RUNNING","PRINTING","PREPARE","PAUSE"].includes(pv)){
+            finAt.current[k]=Date.now();
+            fireworks(320,240);ding();
+            window.mochi.notify("Tech Vue Mochi",ttl+": print finished!");}
+          if(["RUNNING","PRINTING","PREPARE"].includes(st))
+            delete finAt.current[k];
+          const bad=st==="offline"||st.toLowerCase().startsWith("err");
+          const wasbad=pv==="offline"||pv.toLowerCase().startsWith("err");
+          if(bad&&!wasbad&&pv&&pv!=="..."){
+            uhoh();window.mochi.notify("Tech Vue Mochi",ttl+": "+st);
+            const el=appRef.current;
+            el.classList.remove("shake","errflash");void el.offsetWidth;
+            el.classList.add("shake","errflash");
+            setTimeout(()=>el.classList.remove("errflash"),3200);}
+          prevSt.current[k]=st;}}
+      if(s.train&&s.train.srr&&!prevSrr.current){ding();fireworks(320,240);}
+      prevSrr.current=!!(s.train&&s.train.srr);
+      setS(s);});
+  },[]);
+
+  useEffect(()=>{if(!trainOn&&PAGES[page]==="TRAIN")setPage(0);},[trainOn,page]);
+
+  const onTimerDone=k=>{ding();fireworks(320,240);
+    window.mochi.notify("Tech Vue Mochi",k+" resin print time is UP!");};
+  const t={...(S.train||{}),_no:S._train_no};
+
+  // build strip data - always cycle through ALL printers, printing or not
+  const stripPrinters=[["H2D",S.H2D],["X1C",S.X1C],["F4",S.F4],
+                       ["P1",S.P1],["P2",S.P2],["P3",S.P3]]
+    .map(([k,s])=>({k,s:s||{}}));
+  const showList=stripPrinters;
+  const cur=showList[stripIdx%showList.length]||{k:"",s:{}};
+  const cst=String(cur.s.st||"");
+  const con=["RUNNING","PRINTING","PREPARE"].includes(cst);
+  const cok=["FINISH","FINISHED"].includes(cst);
+  const cbad=cst==="offline"||cst.toLowerCase().startsWith("err");
+  const cpc=cur.s.pc;
+  const sdotcls=con?"on":cok?"ok":cbad?"err":"";
+
+  return h`<div class=${"app"+(S._acrylic===false?" noac":"")+(docked?" docked":"")}
+      ref=${appRef}
+      onClick=${()=>{ if(docked) window.mochi.undock(); }}>
+    <div class="strip">
+      <span class="slogo">TV</span>
+      <span class=${"sdot "+sdotcls}/>
+      <span class="sname">${cur.k}</span>
+      ${con&&cpc!==undefined
+        ? h`<div class="sbarwrap"><div class="sbar" style=${{width:cpc+"%"}}/></div>
+            <span class="spct">${Math.round(cpc)}%</span>`
+        : h`<div class="sbarwrap"><div class="sbar idle"
+              style=${{width:cok?"100%":"0%",
+                background:cok?"var(--ok)":"var(--acc)"}}/></div>
+            <span class="spct">${cbad?"off":cok?"done":"idle"}</span>`}
+    </div>
+    <div class="hdr"><span class="brand">TECH VUE MOCHI</span>
+      <span style=${{marginLeft:"auto"}}/>
+      <span class="min" onClick=${()=>window.mochi.minimize()}>—</span></div>
+    <div class="nav navL" onClick=${()=>nav(-1)}>‹</div>
+    <div class="nav navR" onClick=${()=>nav(1)}>›</div>
+    <div class="rail" style=${{transform:`translateX(-${page*11.1111}%)`}}>
+      <${Home} nav=${nav} active=${PAGES[page]==="HOME"}/>
+      <${Weather} w=${S.wx}/>
+      <${Printer} k="H2D" title="H2D" s=${S.H2D} fin=${finAt.current["H2D"]}/>
+      <${Printer} k="X1C" title="X1C" s=${S.X1C} fin=${finAt.current["X1C"]}/>
+      <${Printer} k="F4" title="FORM 4B" s=${S.F4} fin=${finAt.current["F4"]}/>
+      <${Printer} k="P1" title="P1 · REVO" s=${S.P1} fin=${finAt.current["P1"]}/>
+      <${Printer} k="P2" title="P2 · REVO" s=${S.P2} fin=${finAt.current["P2"]}/>
+      <${Printer} k="P3" title="P3 · REVO" s=${S.P3} fin=${finAt.current["P3"]}/>
+      <${Train} t=${t}/>
+    </div>
+    <${Fx} key=${fxKey}/>
+  </div>`;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(h`<${App}/>`);
+</script>
+<script type="importmap">
+{"imports":{
+  "three":"./vendor/three.module.js",
+  "three/addons/":"./vendor/addons/"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { FontLoader } from "three/addons/loaders/FontLoader.js";
+import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
+
+const ACC=0x2e7d92, DARK=0x22303a, FUR=0xf3f7fa;
+const GRAV=10.5, KICK=4.9, RUN_W=2.5, RUN_SPD=.9;
+let renderer,scene,camera,cat,catShadow,tail,arm,head,earR,eyeL,eyeR;
+let letters=[],shadows=[],mounted=false,active=true;
+let t0=performance.now(),prev=0,armT=-9;
+
+function makeCat(){
+  const g=new THREE.Group();
+  const fur=new THREE.MeshStandardMaterial({color:FUR,roughness:.65});
+  const accm=new THREE.MeshStandardMaterial({color:ACC,roughness:.5});
+  const darkm=new THREE.MeshStandardMaterial({color:DARK,roughness:.4});
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.62,24,20),fur);
+  body.scale.set(1,.85,.9); body.position.y=.52; g.add(body);
+  head=new THREE.Group(); head.position.set(.14,1.3,0); g.add(head);
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(.45,24,20),fur));
+  const earLm=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,4),fur);
+  earLm.position.set(-.25,.4,0); earLm.rotation.z=.25; head.add(earLm);
+  earR=earLm.clone(); earR.position.x=.25; earR.rotation.z=-.25; head.add(earR);
+  const ei=new THREE.Mesh(new THREE.ConeGeometry(.08,.16,4),accm);
+  ei.position.set(-.25,.38,.04); head.add(ei);
+  const ei2=ei.clone(); ei2.position.x=.25; head.add(ei2);
+  eyeL=new THREE.Mesh(new THREE.SphereGeometry(.055,10,10),darkm);
+  eyeL.position.set(-.16,.05,.4); head.add(eyeL);
+  eyeR=eyeL.clone(); eyeR.position.x=.16; head.add(eyeR);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.04,8,8),accm);
+  nose.position.set(0,-.07,.44); head.add(nose);
+  arm=new THREE.Group(); arm.position.set(.46,.9,.18); g.add(arm);
+  const a1=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,10),fur);
+  a1.position.y=-.2; arm.add(a1);
+  const paw=new THREE.Mesh(new THREE.SphereGeometry(.13,12,12),fur);
+  paw.position.y=-.46; arm.add(paw);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.26,4,10),fur);
+  leg.position.set(-.3,.2,.32); g.add(leg);
+  const leg2=leg.clone(); leg2.position.x=.02; g.add(leg2);
+  tail=new THREE.Group(); tail.position.set(-.6,.42,0); g.add(tail);
+  const curve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,0,0),new THREE.Vector3(-.35,.15,0),
+    new THREE.Vector3(-.55,.55,0),new THREE.Vector3(-.45,.95,0)]);
+  tail.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.08,8),fur));
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(.1,10,10),accm);
+  tip.position.set(-.45,.95,0); tail.add(tip);
+  return g;
+}
+
+function build(el){
+  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(el.clientWidth||300,el.clientHeight||96);
+  el.appendChild(renderer.domElement);
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(32,(el.clientWidth||300)/(el.clientHeight||96),.1,60);
+  scene.add(new THREE.AmbientLight(0xffffff,.95));
+  const dl=new THREE.DirectionalLight(0xffffff,1.35);dl.position.set(3,6,4);scene.add(dl);
+  const dl2=new THREE.DirectionalLight(0xbfe3ee,.5);dl2.position.set(-4,2,-2);scene.add(dl2);
+
+  cat=makeCat(); cat.scale.setScalar(.62); scene.add(cat);
+  catShadow=new THREE.Mesh(new THREE.CircleGeometry(.6,24),
+    new THREE.MeshBasicMaterial({color:0x22303a,transparent:true,opacity:.09}));
+  catShadow.rotation.x=-Math.PI/2; catShadow.position.y=.005; scene.add(catShadow);
+
+  new FontLoader().load("./vendor/helvetiker_bold.typeface.json",font=>{
+    const chars="TECHVUE".split("");
+    const mat=new THREE.MeshStandardMaterial({color:ACC,roughness:.32,metalness:.12});
+    const geos=chars.map(ch=>{
+      const g=new TextGeometry(ch,{font,size:.72,height:.26,curveSegments:5,
+        bevelEnabled:true,bevelThickness:.02,bevelSize:.014,bevelSegments:2});
+      g.computeBoundingBox();
+      const bb=g.boundingBox;
+      g.translate(-(bb.max.x+bb.min.x)/2,-(bb.max.y+bb.min.y)/2,
+                  -(bb.max.z+bb.min.z)/2);
+      return {g,w:bb.max.x-bb.min.x};
+    });
+    const gap=.16, wordGap=.34;
+    const total=geos.reduce((a,x)=>a+x.w,0)+gap*6+wordGap;
+    let x=-total/2+.35;
+    geos.forEach((it,i)=>{
+      x+=it.w/2;
+      const m=new THREE.Mesh(it.g,mat);
+      const baseY=1.42;
+      m.position.set(x,baseY,0); scene.add(m);
+      letters.push({mesh:m,bx:x,by:baseY,y:baseY,vy:0,rot:0,cool:0});
+      const sh=new THREE.Mesh(new THREE.CircleGeometry(.34,20),
+        new THREE.MeshBasicMaterial({color:0x22303a,transparent:true,opacity:.1}));
+      sh.rotation.x=-Math.PI/2; sh.position.set(x,.005,0); scene.add(sh);
+      shadows.push(sh);
+      x+=it.w/2+gap+(i===3?wordGap:0);
+    });
+  });
+  prev=performance.now();
+  loop();
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  if(!active||!renderer)return;
+  const now=performance.now();
+  const dt=Math.min(.05,(now-prev)/1000); prev=now;
+  const t=(now-t0)/1000;
+
+  // cat sprints back and forth under the word
+  const cx=Math.sin(t*RUN_SPD)*RUN_W+.35;
+  const dir=Math.cos(t*RUN_SPD)>=0?1:-1;
+  cat.position.x=cx;
+  cat.position.y=Math.abs(Math.sin(t*7))*.09;         // running bounce
+  cat.rotation.y=THREE.MathUtils.lerp(cat.rotation.y,dir>0?.85:Math.PI-.85,.12);
+  cat.rotation.z=THREE.MathUtils.lerp(cat.rotation.z,-dir*.09,.1);
+  catShadow.position.x=cx;
+  catShadow.scale.setScalar(1-cat.position.y*.8);
+
+  // letters: dribbled when the cat runs beneath them
+  let hiI=-1,hiY=.1;
+  letters.forEach((L,i)=>{
+    L.cool-=dt;
+    const airborne=L.y>L.by+.005||L.vy>0;
+    if(!airborne&&L.cool<=0&&Math.abs(L.bx-cx)<.5){
+      L.vy=KICK*(.8+Math.random()*.45);               // bounce!
+      L.cool=.55; armT=t;
+    }
+    if(airborne||L.vy>0){
+      L.vy-=GRAV*dt; L.y+=L.vy*dt;
+      L.rot-=dir*dt*(4+Math.abs(L.vy));
+      if(L.y<=L.by){L.y=L.by;L.vy=0;
+        L.rot=Math.round(L.rot/(Math.PI*2))*Math.PI*2;}
+    }else{
+      L.rot=THREE.MathUtils.lerp(L.rot,0,.15);
+    }
+    L.mesh.position.set(L.bx,L.y+ (airborne?0:Math.sin(t*2+i)*.02),0);
+    L.mesh.rotation.z=L.rot;
+    const sh=shadows[i], hgt=L.y-L.by;
+    if(sh){const k=Math.max(.3,1-hgt/1.6);
+      sh.scale.setScalar(k); sh.material.opacity=.11*k;}
+    if(hgt>hiY){hiY=hgt;hiI=i;}
+  });
+
+  // paw flick on every bounce
+  const fu=(t-armT)/.28;
+  arm.rotation.z=(fu>0&&fu<1)?-1.6*Math.sin(Math.PI*fu):Math.sin(t*3)*.1;
+
+  // head tracks the highest bouncing letter
+  if(hiI>=0){
+    const p=letters[hiI].mesh.position;
+    head.rotation.y=THREE.MathUtils.lerp(head.rotation.y,
+      Math.atan2(p.x-cx,3.5)*.8,.15);
+    head.rotation.x=THREE.MathUtils.lerp(head.rotation.x,-hiY*.28,.15);
+  }else{head.rotation.y*=.9;head.rotation.x*=.9;}
+
+  tail.rotation.z=Math.sin(t*5)*.3+dir*.25;           // tail streams behind
+  const bl=(t%3.4)<.12?.12:1; eyeL.scale.y=bl; eyeR.scale.y=bl;
+  earR.rotation.z=-.25+((t%5.2)<.15?.32:0);
+
+  const a=Math.sin(t*.24)*.4;
+  camera.position.set(Math.sin(a)*7.9,2.5+Math.sin(t*.4)*.12,Math.cos(a)*7.9);
+  camera.lookAt(.2,1.0,0);
+  renderer.render(scene,camera);
+}
+
+window.mochi3D={
+  mount(el){ if(mounted||!el)return; mounted=true;
+    try{build(el);window.__tl3dOK=true;}catch(e){console.error(e);} },
+  setActive(v){ active=v; }
+};
+</script>
+</body>
+</html>

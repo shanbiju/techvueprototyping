@@ -1,0 +1,9 @@
+{
+  "name": "techvue-prototyping-sync",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mqtt": "^5.10.1",
+    "ws": "^8.18.0"
+  }
+}

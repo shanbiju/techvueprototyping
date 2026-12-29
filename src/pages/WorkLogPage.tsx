@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   Check,
   Copy,
+  Cpu,
   Download,
   FolderUp,
   Plus,
@@ -49,6 +50,20 @@ export function WorkLogPage() {
         category: categoryFilter,
       }),
   });
+
+  const { data: printers = [] } = useQuery({
+    queryKey: ['printers'],
+    queryFn: () => protoService.listPrinters(),
+    refetchInterval: 10_000,
+  });
+
+  const livePrinters = useMemo(
+    () =>
+      printers.filter((p) =>
+        ['H2D', 'X1C', 'P1', 'P2', 'P3', 'F4'].includes(p.name) || p.serial_or_id,
+      ),
+    [printers],
+  );
 
   const filteredCases = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -191,6 +206,80 @@ export function WorkLogPage() {
           <div className="text-[11px] text-slate-500 mt-0.5">Logged corrections</div>
         </div>
       </div>
+
+      {/* Live FDM & SLA Printers Strip */}
+      {livePrinters.length > 0 && (
+        <div className="tv-card p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-[#0047B3]" />
+              Live Printers (FDM &amp; SLA)
+            </h2>
+            <span className="text-[11px] text-slate-400">Auto-updates every 10s</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+            {livePrinters.map((p) => {
+              const st = (p.live_status || 'OFFLINE').toUpperCase();
+              const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
+              const isDone = ['FINISH', 'FINISHED', 'COMPLETED'].includes(st);
+              const isOff = st === 'OFFLINE';
+              const badgeCls = isPrinting
+                ? 'bg-sky-100 text-sky-800 border-sky-200'
+                : isDone
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                  : isOff
+                    ? 'bg-slate-100 text-slate-500 border-slate-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200';
+              return (
+                <div key={p.id} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          isPrinting
+                            ? 'bg-sky-500 animate-pulse'
+                            : isDone
+                              ? 'bg-emerald-500'
+                              : isOff
+                                ? 'bg-slate-400'
+                                : 'bg-amber-500'
+                        }`}
+                      />
+                      <span className="font-bold text-xs text-[#040A2B] truncate">{p.name}</span>
+                      <span className="text-[10px] font-semibold text-slate-400">{p.technology}</span>
+                    </div>
+                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${badgeCls}`}>
+                      {st}
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-700 truncate" title={p.current_job || p.model || ''}>
+                    {p.current_job || p.model || '—'}
+                  </div>
+                  {(p.progress_pct !== null && p.progress_pct !== undefined && !isOff) && (
+                    <div className="space-y-1">
+                      <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-[#0047B3]'}`}
+                          style={{ width: `${Math.min(100, Math.max(0, p.progress_pct))}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-slate-500">
+                        <span>
+                          {p.progress_pct}%
+                          {p.total_layers ? ` · L${p.current_layer ?? 0}/${p.total_layers}` : ''}
+                        </span>
+                        <span>
+                          {p.nozzle_temp ? `N${p.nozzle_temp}°` : p.remaining_minutes ? `${p.remaining_minutes}m` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Filters Bar */}
       <div className="tv-card p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
