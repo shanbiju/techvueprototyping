@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { AppShell } from '@/layouts/AppShell';
 import { LoginPage } from '@/pages/LoginPage';
 import { WorkLogPage } from '@/pages/WorkLogPage';
+import { DentalPage } from '@/pages/DentalPage';
 import { CategoryPage } from '@/pages/CategoryPage';
 import { SummaryPage } from '@/pages/SummaryPage';
 import { SyncStatusPage } from '@/pages/SyncStatusPage';
@@ -49,7 +50,7 @@ function AppRoutes() {
         element={!loading && profile ? <Navigate to="/" replace /> : <LoginPage />}
       />
       <Route path="/" element={<ProtectedRoute><WorkLogPage /></ProtectedRoute>} />
-      <Route path="/dental" element={<ProtectedRoute><CategoryPage category="SLA_DENTAL" /></ProtectedRoute>} />
+      <Route path="/dental" element={<ProtectedRoute><DentalPage /></ProtectedRoute>} />
       <Route path="/jewellery" element={<ProtectedRoute><CategoryPage category="SLA_JEWELLERY" /></ProtectedRoute>} />
       <Route path="/fdm" element={<ProtectedRoute><CategoryPage category="FDM" /></ProtectedRoute>} />
       <Route path="/sla" element={<ProtectedRoute><CategoryPage category="SLA_NORMAL" /></ProtectedRoute>} />

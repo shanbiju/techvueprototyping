@@ -27,7 +27,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Daily Work Log', icon: ClipboardList },
-  { to: '/dental', label: 'Dental SLA', icon: Smile },
+  { to: '/dental', label: 'SLA Dental Arch', icon: Smile },
   { to: '/jewellery', label: 'Jewellery SLA', icon: Gem },
   { to: '/fdm', label: 'FDM Printing', icon: Box },
   { to: '/sla', label: 'Normal SLA', icon: Layers },
