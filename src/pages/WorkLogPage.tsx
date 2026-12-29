@@ -24,7 +24,7 @@ import {
 } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
 import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
-import { getLiveStatus, isPrintingStatus } from '@/utils/printers';
+import { formatRemaining, getLiveStatus, isPrintingStatus } from '@/utils/printers';
 import { showToast } from '@/lib/toast';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 import { AddCaseModal } from '@/components/AddCaseModal';
@@ -378,7 +378,9 @@ export function WorkLogPage() {
                           ? 'OFF'
                           : p.total_layers
                             ? `${p.current_layer ?? 0}/${p.total_layers}`
-                            : `${pct}%`}
+                            : isPrinting && p.progress_pct == null
+                              ? formatRemaining(p.remaining_minutes) ?? 'In progress'
+                              : `${pct}%`}
                       </span>
                     </div>
                   </div>

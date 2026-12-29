@@ -22,7 +22,7 @@ import {
   type ProtoPrinter,
 } from '@/types/domain';
 import { formatIstDateTime } from '@/utils/dates';
-import { getLiveStatus } from '@/utils/printers';
+import { formatRemaining, getLiveStatus } from '@/utils/printers';
 
 const CARD_ACCENTS = [
   'bg-[#4B8DF8]',
@@ -389,6 +389,10 @@ export function PrintersStaffPage() {
                     <div className="text-xs font-semibold text-slate-800 truncate" title={p.current_job}>
                       {p.current_job}
                     </div>
+                  )}
+
+                  {p.progress_pct == null && !isOff && formatRemaining(p.remaining_minutes) && (
+                    <div className="text-[11px] font-semibold text-slate-500">{formatRemaining(p.remaining_minutes)}</div>
                   )}
 
                   {p.progress_pct !== null && p.progress_pct !== undefined && !isOff && (

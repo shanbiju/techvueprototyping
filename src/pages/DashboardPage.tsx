@@ -34,7 +34,7 @@ function PrinterRow({ printer }: { printer: ProtoPrinter }) {
       : isFinishedStatus(status)
         ? 'bg-emerald-100 text-emerald-800'
         : 'bg-slate-100 text-slate-600';
-  const pct = Math.min(100, Math.max(0, printer.progress_pct ?? 0));
+  const pct = printer.progress_pct == null ? null : Math.min(100, Math.max(0, printer.progress_pct));
   const remaining = printing ? formatRemaining(printer.remaining_minutes) : null;
 
   return (
@@ -51,9 +51,9 @@ function PrinterRow({ printer }: { printer: ProtoPrinter }) {
       {printing && (
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full rounded-full bg-blue-600" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-blue-600" style={{ width: `${pct ?? 0}%` }} />
           </div>
-          <span className="text-xs text-slate-600 tabular-nums">{remaining ? `${pct}%, ${remaining}` : `${pct}%`}</span>
+          <span className="text-xs text-slate-600 tabular-nums">{[pct === null ? null : `${pct}%`, remaining].filter(Boolean).join(', ') || 'In progress'}</span>
         </div>
       )}
     </li>

@@ -13,6 +13,9 @@ import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import mqtt from 'mqtt';
 import WebSocket from 'ws';
+import {
+  createProgressTracker, findFormlabsPrinter, isPlaceholder, preformEnv, readFormlabsDevice,
+} from './formlabs.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -405,27 +408,35 @@ function discoverFormlabsMdns() {
   });
 }
 
-let preformSpawned = false;
-function maybeStartPreFormServer() {
-  if (preformSpawned) return;
-  const candidates = [
+let preformChild = null;
+let preformStartedAt = 0;
+
+/** Starts PreFormServer if it isn't answering, and again if it later stops. */
+function ensurePreFormServer() {
+  if (preformChild || Date.now() - preformStartedAt < 60_000) return;
+  const exe = [
     process.env.PREFORM_SERVER_PATH,
+    path.resolve(__dirname, 'PreFormServer/PreFormServer.exe'),
     'C:\\mochi\\PreFormServer\\PreFormServer.exe',
     path.resolve(__dirname, '../techvue-mochi-complete/PreFormServer/PreFormServer.exe'),
-  ].filter(Boolean);
-  for (const exe of candidates) {
-    if (fs.existsSync(exe)) {
-      try {
-        preformSpawned = true;
-        spawn(exe, ['--port', String(FORMLABS.preformPort)], {
-          stdio: 'ignore',
-          cwd: path.dirname(exe),
-          detached: true,
-        }).unref();
-        break;
-      } catch {}
-    }
-  }
+  ].find((p) => p && fs.existsSync(p));
+  if (!exe) return;
+  preformStartedAt = Date.now();
+  const child = spawn(exe, ['--port', String(FORMLABS.preformPort)], {
+    stdio: 'ignore',
+    cwd: path.dirname(exe),
+    detached: true,
+    windowsHide: true,
+    env: preformEnv(process.env),
+  });
+  preformChild = child;
+  const clear = () => { if (preformChild === child) preformChild = null; };
+  child.on('error', (err) => {
+    console.warn(`PreFormServer could not start: ${err.message}`);
+    clear();
+  });
+  child.on('exit', clear);
+  child.unref();
 }
 
 let flWebToken = null;
@@ -484,64 +495,82 @@ async function pollFormlabsCloud(cur) {
   }
 }
 
-async function pollFormlabsLocal() {
-  const cur = printerState.get(FORMLABS.name);
-  const discoveredIp = await discoverFormlabsMdns();
-  if (discoveredIp) {
-    FORMLABS.ip = discoveredIp;
-    cur.ip_address = discoveredIp;
-  }
+const trackFormlabsProgress = createProgressTracker();
+const PREFORM_BASE = `http://127.0.0.1:${FORMLABS.preformPort}`;
 
-  maybeStartPreFormServer();
+async function getPreFormDevice() {
+  const r = await fetch(`${PREFORM_BASE}/devices/`, { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) throw new Error(`PreFormServer HTTP ${r.status}`);
+  return findFormlabsPrinter(await r.json(), FORMLABS.serial);
+}
 
-  const base = `http://127.0.0.1:${FORMLABS.preformPort}`;
-  try {
-    await fetch(`${base}/discover-devices/`, {
+/** Returns the live printer, or null when PreFormServer is up but cannot reach it. */
+async function readPreFormServer(cur) {
+  let device = await getPreFormDevice();
+  if (!device || device.is_connected === false) {
+    const discoveredIp = await discoverFormlabsMdns();
+    if (discoveredIp) {
+      FORMLABS.ip = discoveredIp;
+      cur.ip_address = discoveredIp;
+    }
+    await fetch(`${PREFORM_BASE}/discover-devices/`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ip_address: FORMLABS.ip, timeout_seconds: 5 }),
-      signal: AbortSignal.timeout(5500),
+      signal: AbortSignal.timeout(10_000),
     }).catch(() => {});
+    device = await getPreFormDevice();
+  }
+  for (let i = 0; i < 5 && isPlaceholder(device); i += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    device = await getPreFormDevice();
+  }
+  return device && device.is_connected !== false ? device : null;
+}
 
-    const r = await fetch(`${base}/devices/`, { signal: AbortSignal.timeout(2500) });
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json();
-    const list = (Array.isArray(json) ? json : json.devices || json.printers || json.results || [])
-      .filter((d) => String(d?.connection_type || '').toUpperCase() !== 'VIRTUAL');
-    const target = list.find((d) => JSON.stringify(d).toLowerCase().includes('goofy')) || list[0];
-    if (target) {
-      cur.live_status = String(target.status || 'IDLE').toUpperCase();
-      cur.ip_address = target.ip_address || FORMLABS.ip;
-      if (typeof target.estimated_print_time_remaining_ms === 'number' && target.estimated_print_time_remaining_ms > 0) {
-        cur.remaining_minutes = Math.floor(target.estimated_print_time_remaining_ms / 60000);
-      } else {
-        cur.remaining_minutes = null;
+async function updateFormlabs(cur) {
+  let serverUp = true;
+  try {
+    const device = await readPreFormServer(cur);
+    if (device) {
+      const reading = readFormlabsDevice(device);
+      if (device.ip_address) {
+        FORMLABS.ip = device.ip_address;
+        cur.ip_address = device.ip_address;
       }
-      cur.current_job = cleanJobName(target.current_print_run?.name || target.print_run_name) || 'Ready';
-      if (target.tank_material_code) cur.resin_or_material = String(target.tank_material_code);
+      cur.live_status = reading.status;
+      cur.remaining_minutes = reading.remainingMs === null ? null : Math.ceil(reading.remainingMs / 60_000);
+      cur.progress_pct = trackFormlabsProgress(reading);
+      cur.resin_or_material = reading.material;
+      cur.current_job = null; // Not reported by PreFormServer
       return;
     }
   } catch {
-    // PreFormServer.exe not running locally
+    serverUp = false;
+    ensurePreFormServer();
   }
 
   // Fallback 1: Formlabs Dashboard Web API (if configured in .env)
-  if (await pollFormlabsCloud(cur)) {
-    return;
-  }
+  if (await pollFormlabsCloud(cur)) return;
 
   // Fallback 2: Verify LAN reachability on Form 4 dedicated TCP port 35
-  const port35Alive = await checkTcpPort(FORMLABS.ip, 35, 1000);
-  if (port35Alive) {
-    cur.live_status = 'ONLINE';
-    cur.progress_pct = null;
-    cur.remaining_minutes = null;
-    cur.current_job = `LAN ${FORMLABS.ip} · Add PreFormServer/API key for live job`;
-  } else {
-    cur.live_status = 'OFFLINE';
-    cur.progress_pct = null;
-    cur.remaining_minutes = null;
-    cur.current_job = null;
+  const reachable = await checkTcpPort(FORMLABS.ip, 35, 1000);
+  cur.live_status = reachable ? 'ONLINE' : 'OFFLINE';
+  cur.progress_pct = null;
+  cur.remaining_minutes = null;
+  cur.current_job = reachable && !serverUp ? 'Switched on, waiting for PreFormServer' : null;
+}
+
+let formlabsBusy = false;
+async function pollFormlabs() {
+  if (formlabsBusy) return;
+  formlabsBusy = true;
+  try {
+    await updateFormlabs(printerState.get(FORMLABS.name));
+  } catch (err) {
+    console.warn(`Form 4B check failed: ${err.message}`);
+  } finally {
+    formlabsBusy = false;
   }
 }
 
@@ -551,11 +580,11 @@ export function startPrinterMonitor(onHeartbeatPush) {
 
   void discoverBambu();
   discoverPhrozen();
-  void pollFormlabsLocal();
+  void pollFormlabs();
 
   setInterval(() => { void discoverBambu(); }, 45_000);
   setInterval(discoverPhrozen, 45_000);
-  setInterval(() => { void pollFormlabsLocal(); }, 30_000);
+  setInterval(() => { void pollFormlabs(); }, 15_000);
 
   let lastSig = '';
   setInterval(() => {

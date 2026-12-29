@@ -4,6 +4,7 @@ dist
 sync-agent/.env
 sync-agent/sync-state.json
 sync-agent/sync-agent.log
+sync-agent/PreFormServer
 *.local
 *.tsbuildinfo
 android/build
