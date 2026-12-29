@@ -4,7 +4,15 @@ export type ProtoCategory = 'FDM' | 'SLA_NORMAL' | 'SLA_DENTAL' | 'SLA_JEWELLERY
 
 export type CaseStatus = 'logged' | 'printing' | 'failed' | 'reprint';
 
+export type CasePriority = 'low' | 'normal' | 'high' | 'urgent';
+
 export type CaseSource = 'folder_sync' | 'manual' | 'browser_import';
+
+export type PrinterWorkingMode = 'auto' | 'active' | 'maintenance' | 'disabled';
+
+export type ShopTaskCategory = 'print_prep' | 'post_process' | 'maintenance' | 'reprint' | 'delivery';
+
+export type ShopTaskStatus = 'pending' | 'in_progress' | 'done';
 
 export interface ProtoProfile {
   id: string;
@@ -41,6 +49,9 @@ export interface ProtoCase {
   primary_format: string | null;
   printer_name: string | null;
   material_name: string | null;
+  material_used_amount?: number | null;
+  assigned_to?: string | null;
+  priority?: CasePriority;
   reprint_count: number;
   status: CaseStatus;
   source: CaseSource;
@@ -81,6 +92,11 @@ export interface ProtoPrinter {
   name: string;
   technology: 'FDM' | 'SLA';
   default_category: ProtoCategory | null;
+  assigned_categories?: ProtoCategory[];
+  working_mode?: PrinterWorkingMode;
+  assigned_staff_id?: string | null;
+  default_material?: string | null;
+  notes?: string | null;
   model: string | null;
   ip_address?: string | null;
   serial_or_id?: string | null;
@@ -96,6 +112,23 @@ export interface ProtoPrinter {
   last_telemetry_at?: string | null;
   is_active: boolean;
   created_at: string;
+}
+
+export interface ProtoTask {
+  id: string;
+  title: string;
+  category: ShopTaskCategory;
+  priority: CasePriority;
+  status: ShopTaskStatus;
+  printer_id: string | null;
+  case_id: string | null;
+  assigned_to: string | null;
+  due_date: string | null;
+  notes: string | null;
+  created_by: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ProtoSyncDevice {

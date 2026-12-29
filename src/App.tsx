@@ -11,6 +11,8 @@ import { SummaryPage } from '@/pages/SummaryPage';
 import { SyncStatusPage } from '@/pages/SyncStatusPage';
 import { PrintersStaffPage } from '@/pages/PrintersStaffPage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { ProductionBoardPage } from '@/pages/ProductionBoardPage';
+import { TasksPage } from '@/pages/TasksPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +56,8 @@ function AppRoutes() {
       <Route path="/jewellery" element={<ProtectedRoute><CategoryPage category="SLA_JEWELLERY" /></ProtectedRoute>} />
       <Route path="/fdm" element={<ProtectedRoute><CategoryPage category="FDM" /></ProtectedRoute>} />
       <Route path="/sla" element={<ProtectedRoute><CategoryPage category="SLA_NORMAL" /></ProtectedRoute>} />
+      <Route path="/board" element={<ProtectedRoute><ProductionBoardPage /></ProtectedRoute>} />
+      <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
       <Route path="/summary" element={<ProtectedRoute><SummaryPage /></ProtectedRoute>} />
       <Route path="/sync" element={<ProtectedRoute><SyncStatusPage /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><PrintersStaffPage /></ProtectedRoute>} />

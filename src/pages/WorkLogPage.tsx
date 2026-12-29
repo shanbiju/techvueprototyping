@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
   Check,
+  CheckSquare,
   Copy,
   Download,
   FolderUp,
@@ -12,9 +13,15 @@ import {
   RefreshCw,
   Search,
   Smile,
+  Square,
 } from 'lucide-react';
 import { protoService } from '@/services/protoService';
-import { CATEGORY_META, type ProtoCase, type ProtoCategory } from '@/types/domain';
+import {
+  CATEGORY_META,
+  type CaseStatus,
+  type ProtoCase,
+  type ProtoCategory,
+} from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
 import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
@@ -32,17 +39,28 @@ const PRINTER_TILE_STYLES = [
 export function WorkLogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const queryClient = useQueryClient();
 
   const todayKey = getIstTodayKey();
   const yesterdayKey = getIstYesterdayKey();
+  const monthPrefix = todayKey.slice(0, 8) + '01';
 
-  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'custom' | 'all'>('today');
+  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'month' | 'custom' | 'all'>('today');
   const [customDate, setCustomDate] = useState(todayKey);
   const [categoryFilter, setCategoryFilter] = useState<ProtoCategory | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<CaseStatus | 'ALL'>('ALL');
+  const [printerFilter, setPrinterFilter] = useState<string>('ALL');
   const [search, setSearch] = useState(initialQ);
   const [selectedCase, setSelectedCase] = useState<ProtoCase | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Batch multi-select state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkPrinter, setBulkPrinter] = useState('');
+  const [bulkStaff, setBulkStaff] = useState('');
+  const [bulkStatus, setBulkStatus] = useState<'' | CaseStatus>('');
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const activeDate =
     dateMode === 'today'
@@ -54,10 +72,12 @@ export function WorkLogPage() {
           : undefined;
 
   const { data: cases = [], isLoading, refetch, isFetching, error } = useQuery({
-    queryKey: ['cases', activeDate ?? 'all', categoryFilter],
+    queryKey: ['cases', dateMode, activeDate ?? 'range', categoryFilter],
     queryFn: () =>
       protoService.listCases({
         date: activeDate,
+        dateFrom: dateMode === 'month' ? monthPrefix : undefined,
+        dateTo: dateMode === 'month' ? todayKey : undefined,
         category: categoryFilter,
       }),
   });
@@ -68,25 +88,33 @@ export function WorkLogPage() {
     refetchInterval: 10_000,
   });
 
+  const { data: staff = [] } = useQuery({
+    queryKey: ['protoProfiles'],
+    queryFn: () => protoService.listProfiles(),
+  });
+
+  const staffNameMap = useMemo(() => new Map(staff.map((s) => [s.id, s.full_name])), [staff]);
+
   const livePrinters = useMemo(
-    () =>
-      printers.filter(
-        (p) => ['H2D', 'X1C', 'P1', 'P2', 'P3', 'F4'].includes(p.name) || p.serial_or_id,
-      ),
+    () => printers.filter((p) => p.working_mode !== 'disabled'),
     [printers],
   );
 
   const filteredCases = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return cases;
-    return cases.filter(
-      (c) =>
+    return cases.filter((c) => {
+      if (statusFilter !== 'ALL' && c.status !== statusFilter) return false;
+      if (printerFilter !== 'ALL' && (c.printer_name || '') !== printerFilter) return false;
+      if (!q) return true;
+      return (
         c.client_name.toLowerCase().includes(q) ||
         c.case_name.toLowerCase().includes(q) ||
         c.case_code.toLowerCase().includes(q) ||
-        (c.tray_summary ?? '').toLowerCase().includes(q),
-    );
-  }, [cases, search]);
+        (c.tray_summary ?? '').toLowerCase().includes(q) ||
+        (c.printer_name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [cases, statusFilter, printerFilter, search]);
 
   const metrics = useMemo(() => {
     const dental = filteredCases.filter((c) => c.category === 'SLA_DENTAL');
@@ -119,7 +147,49 @@ export function WorkLogPage() {
     };
   }, [filteredCases, livePrinters]);
 
-  const dateLabel = activeDate ? formatDisplayDate(activeDate) : 'All Dates';
+  const dateLabel =
+    dateMode === 'month'
+      ? `This Month (${monthPrefix.slice(0, 7)})`
+      : activeDate
+        ? formatDisplayDate(activeDate)
+        : 'All Dates';
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredCases.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredCases.map((c) => c.id)));
+    }
+  };
+
+  const handleBulkApply = async () => {
+    if (selectedIds.size === 0) return;
+    if (!bulkPrinter && !bulkStaff && !bulkStatus) return;
+    setBulkBusy(true);
+    try {
+      await protoService.bulkUpdateCases([...selectedIds], {
+        ...(bulkPrinter ? { printer_name: bulkPrinter } : {}),
+        ...(bulkStaff ? { assigned_to: bulkStaff } : {}),
+        ...(bulkStatus ? { status: bulkStatus as CaseStatus } : {}),
+      });
+      setSelectedIds(new Set());
+      setBulkPrinter('');
+      setBulkStaff('');
+      setBulkStatus('');
+      await queryClient.invalidateQueries({ queryKey: ['cases'] });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const handleCopySummary = async () => {
     const text = buildWhatsAppSummary(dateLabel, filteredCases);
@@ -129,10 +199,14 @@ export function WorkLogPage() {
   };
 
   const handleExportXlsx = async () => {
+    const targetCases =
+      selectedIds.size > 0
+        ? filteredCases.filter((c) => selectedIds.has(c.id))
+        : filteredCases;
     await exportWorkLogXlsx(
-      `TechVue-Prototyping-${activeDate ?? 'all'}.xlsx`,
+      `TechVue-Prototyping-${activeDate ?? dateMode}.xlsx`,
       `TechVue Prototyping Work Log — ${dateLabel}`,
-      filteredCases,
+      targetCases,
     );
   };
 
@@ -174,7 +248,7 @@ export function WorkLogPage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-white border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
-            Excel
+            {selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Excel'}
           </button>
           <button
             type="button"
@@ -187,7 +261,7 @@ export function WorkLogPage() {
         </div>
       </div>
 
-      {/* 2x2 Mobile / 4-col Desktop Vibrant Metric Tiles matching reference */}
+      {/* 2x2 Vibrant Metric Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="rounded-3xl bg-[#65C449] text-white p-4 sm:p-5 shadow-md shadow-emerald-500/15">
           <div className="text-xs font-semibold text-white/90">Cases Logged</div>
@@ -223,7 +297,7 @@ export function WorkLogPage() {
         </div>
       </div>
 
-      {/* Live Printers List Card matching left reference UI */}
+      {/* Live Printers List Card */}
       {livePrinters.length > 0 && (
         <div className="tv-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
@@ -231,7 +305,7 @@ export function WorkLogPage() {
               Live Printers (FDM &amp; SLA)
             </h2>
             <Link to="/team" className="text-xs font-bold text-[#4B8DF8] hover:underline">
-              View All
+              Configure / Assign All
             </Link>
           </div>
 
@@ -244,11 +318,13 @@ export function WorkLogPage() {
               const isOff = st === 'OFFLINE';
               const pct = isOff ? 0 : Math.min(100, Math.max(0, p.progress_pct ?? (isDone ? 100 : 0)));
               const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;
+              const opName = p.assigned_staff_id ? staffNameMap.get(p.assigned_staff_id) : null;
 
               return (
-                <div
+                <Link
+                  to="/team"
                   key={p.id}
-                  className="flex items-center gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-slate-100"
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-slate-100 hover:border-[#4B8DF8]/40 transition-colors"
                 >
                   <div className={`w-11 h-11 rounded-2xl ${isOff ? 'bg-slate-300' : style.bg} text-white flex items-center justify-center shrink-0 shadow-xs`}>
                     <Icon className="w-5 h-5" />
@@ -273,7 +349,7 @@ export function WorkLogPage() {
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {p.current_job || p.model || 'Idle'}
+                      {p.current_job || (opName ? `Assigned: ${opName}` : p.model) || 'Idle'}
                     </div>
                     <div className="flex items-center gap-2 mt-1.5">
                       <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
@@ -291,89 +367,178 @@ export function WorkLogPage() {
                       </span>
                     </div>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>
         </div>
       )}
 
-      {/* Filter Pills */}
-      <div className="tv-card p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: 'today', label: 'Today' },
-              { id: 'yesterday', label: 'Yesterday' },
-              { id: 'all', label: 'All Dates' },
-              { id: 'custom', label: 'Pick Date' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setDateMode(opt.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                dateMode === opt.id
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-          {dateMode === 'custom' && (
+      {/* Multi-Option Filter Bar */}
+      <div className="tv-card p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'today', label: 'Today' },
+                { id: 'yesterday', label: 'Yesterday' },
+                { id: 'month', label: 'This Month' },
+                { id: 'all', label: 'All Dates' },
+                { id: 'custom', label: 'Pick Date' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDateMode(opt.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  dateMode === opt.id
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+            {dateMode === 'custom' && (
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => setCustomDate(e.target.value)}
+                className="px-2.5 py-1 text-xs border border-slate-200 rounded-xl bg-white"
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'ALL', label: 'All Depts' },
+                { id: 'SLA_DENTAL', label: 'Dental' },
+                { id: 'SLA_JEWELLERY', label: 'Jewellery' },
+                { id: 'FDM', label: 'FDM' },
+                { id: 'SLA_NORMAL', label: 'Normal SLA' },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  categoryFilter === cat.id
+                    ? 'bg-[#4B8DF8] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
-              type="date"
-              value={customDate}
-              onChange={(e) => setCustomDate(e.target.value)}
-              className="px-2.5 py-1 text-xs border border-slate-200 rounded-xl bg-white"
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                if (searchParams.has('q')) {
+                  searchParams.delete('q');
+                  setSearchParams(searchParams, { replace: true });
+                }
+              }}
+              placeholder="Search client, patient, range..."
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-[#4B8DF8]"
             />
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { id: 'ALL', label: 'All' },
-              { id: 'SLA_DENTAL', label: 'Dental' },
-              { id: 'SLA_JEWELLERY', label: 'Jewellery' },
-              { id: 'FDM', label: 'FDM' },
-              { id: 'SLA_NORMAL', label: 'Normal SLA' },
-            ] as const
-          ).map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategoryFilter(cat.id)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${
-                categoryFilter === cat.id
-                  ? 'bg-[#4B8DF8] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              if (searchParams.has('q')) {
-                searchParams.delete('q');
-                setSearchParams(searchParams, { replace: true });
-              }
-            }}
-            placeholder="Filter client, patient, range..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-[#4B8DF8]"
-          />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as CaseStatus | 'ALL')}
+            className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="logged">Logged (Done)</option>
+            <option value="printing">In Printing</option>
+            <option value="reprint">Reprint Required</option>
+            <option value="failed">Failed</option>
+          </select>
+          <select
+            value={printerFilter}
+            onChange={(e) => setPrinterFilter(e.target.value)}
+            className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+          >
+            <option value="ALL">All Printers ({printers.length})</option>
+            {printers.map((p) => (
+              <option key={p.id} value={p.name}>
+                {p.name} ({p.technology})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
+
+      {/* Bulk Assignment Bar (when rows checked) */}
+      {selectedIds.size > 0 && (
+        <div className="tv-card p-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-xs font-bold">
+            {selectedIds.size} case(s) selected — Bulk Assign:
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={bulkPrinter}
+              onChange={(e) => setBulkPrinter(e.target.value)}
+              className="px-2.5 py-1.5 text-xs rounded-xl bg-white/10 text-white border border-white/20"
+            >
+              <option value="" className="text-slate-900">Assign Printer...</option>
+              {printers.map((p) => (
+                <option key={p.id} value={p.name} className="text-slate-900">
+                  {p.name} ({p.technology})
+                </option>
+              ))}
+            </select>
+            <select
+              value={bulkStaff}
+              onChange={(e) => setBulkStaff(e.target.value)}
+              className="px-2.5 py-1.5 text-xs rounded-xl bg-white/10 text-white border border-white/20"
+            >
+              <option value="" className="text-slate-900">Assign Operator...</option>
+              {staff.filter((s) => s.is_active).map((s) => (
+                <option key={s.id} value={s.id} className="text-slate-900">
+                  {s.full_name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value as '' | CaseStatus)}
+              className="px-2.5 py-1.5 text-xs rounded-xl bg-white/10 text-white border border-white/20"
+            >
+              <option value="" className="text-slate-900">Change Status...</option>
+              <option value="logged" className="text-slate-900">Logged (Done)</option>
+              <option value="printing" className="text-slate-900">In Printing</option>
+              <option value="reprint" className="text-slate-900">Reprint</option>
+              <option value="failed" className="text-slate-900">Failed</option>
+            </select>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={handleBulkApply}
+              className="px-3.5 py-1.5 rounded-xl bg-[#65C449] text-white text-xs font-bold hover:bg-[#4fad34]"
+            >
+              {bulkBusy ? 'Applying...' : 'Apply'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-semibold"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800">
@@ -422,11 +587,16 @@ export function WorkLogPage() {
                     className="p-4 flex items-center justify-between gap-3 active:bg-slate-50 cursor-pointer"
                   >
                     <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeClass}`}>
                           {meta.shortLabel}
                         </span>
                         <span className="text-[11px] text-slate-400">{formatDisplayDate(c.case_date)}</span>
+                        {c.printer_name && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                            {c.printer_name}
+                          </span>
+                        )}
                       </div>
                       <div className="font-bold text-sm text-slate-900 truncate">
                         {c.client_name} · {c.case_name}
@@ -451,54 +621,77 @@ export function WorkLogPage() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Dept</th>
-                    <th className="py-3 px-4">Doctor / Client</th>
-                    <th className="py-3 px-4">Patient / Case</th>
-                    <th className="py-3 px-4">Trays / Parts Breakdown</th>
-                    <th className="py-3 px-4 text-right">Units</th>
-                    <th className="py-3 px-4">Printer / Status</th>
+                    <th className="py-3 px-3 w-8">
+                      <button type="button" onClick={toggleSelectAll} className="text-slate-400 hover:text-slate-700">
+                        {selectedIds.size === filteredCases.length && filteredCases.length > 0 ? (
+                          <CheckSquare className="w-4 h-4 text-[#4B8DF8]" />
+                        ) : (
+                          <Square className="w-4 h-4" />
+                        )}
+                      </button>
+                    </th>
+                    <th className="py-3 px-3">Date</th>
+                    <th className="py-3 px-3">Dept</th>
+                    <th className="py-3 px-3">Doctor / Client</th>
+                    <th className="py-3 px-3">Patient / Case</th>
+                    <th className="py-3 px-3">Trays / Parts Breakdown</th>
+                    <th className="py-3 px-3 text-right">Units</th>
+                    <th className="py-3 px-3">Printer / Operator / Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {filteredCases.map((c) => {
                     const meta = CATEGORY_META[c.category];
+                    const checked = selectedIds.has(c.id);
+                    const opName = c.assigned_to ? staffNameMap.get(c.assigned_to) : null;
                     return (
                       <tr
                         key={c.id}
                         onClick={() => setSelectedCase(c)}
-                        className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                        className={`cursor-pointer transition-colors ${checked ? 'bg-blue-50/50' : 'hover:bg-slate-50/80'}`}
                       >
-                        <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                        <td className="py-3 px-3" onClick={(e) => { e.stopPropagation(); toggleSelect(c.id); }}>
+                          {checked ? (
+                            <CheckSquare className="w-4 h-4 text-[#4B8DF8]" />
+                          ) : (
+                            <Square className="w-4 h-4 text-slate-300 hover:text-slate-500" />
+                          )}
+                        </td>
+                        <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
                           {formatDisplayDate(c.case_date)}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
+                        <td className="py-3 px-3 whitespace-nowrap">
                           <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${meta.badgeClass}`}>
                             {meta.shortLabel}
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-bold text-slate-900">{c.client_name}</td>
-                        <td className="py-3 px-4 text-slate-700">
+                        <td className="py-3 px-3 font-bold text-slate-900">{c.client_name}</td>
+                        <td className="py-3 px-3 text-slate-700">
                           <div className="font-medium">{c.case_name}</div>
                           <div className="text-[11px] text-slate-400">
                             {c.file_count} file(s) · {c.primary_format || 'STL'}
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-semibold text-slate-900">
+                        <td className="py-3 px-3 font-semibold text-slate-900">
                           {formatDentalBreakdown(c)}
                         </td>
-                        <td className="py-3 px-4 text-right font-extrabold text-slate-900 whitespace-nowrap">
+                        <td className="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">
                           {c.total_units}
                         </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="text-xs text-slate-700">{c.printer_name || '—'}</div>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <div className="text-xs font-semibold text-slate-700">
+                            {c.printer_name || '—'}
+                            {opName ? <span className="text-slate-400 font-normal"> · {opName}</span> : null}
+                          </div>
                           <span
                             className={`inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${
                               c.status === 'reprint'
                                 ? 'bg-amber-100 text-amber-800'
                                 : c.status === 'failed'
                                   ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-emerald-100 text-emerald-700'
+                                  : c.status === 'printing'
+                                    ? 'bg-blue-100 text-blue-700'
+                                    : 'bg-emerald-100 text-emerald-700'
                             }`}
                           >
                             {c.status === 'logged' ? 'Logged' : c.status.toUpperCase()}

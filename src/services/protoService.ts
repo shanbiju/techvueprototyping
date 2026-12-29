@@ -4,6 +4,7 @@ import type { ParsedCasePayload } from '@/utils/caseParser';
 import { getIstTodayKey } from '@/utils/dates';
 import type {
   CaseStatus,
+  PrinterWorkingMode,
   ProtoActivityLog,
   ProtoCase,
   ProtoCaseFile,
@@ -12,6 +13,8 @@ import type {
   ProtoPrinter,
   ProtoProfile,
   ProtoSyncDevice,
+  ProtoTask,
+  ShopTaskCategory,
 } from '@/types/domain';
 
 const LOCAL_DB_KEY = 'techvue-prototyping-local-db-v1';
@@ -23,6 +26,7 @@ interface LocalDbState {
   files: ProtoCaseFile[];
   notes: ProtoCaseNote[];
   printers: ProtoPrinter[];
+  tasks?: ProtoTask[];
   devices: ProtoSyncDevice[];
   activityLogs: ProtoActivityLog[];
 }
@@ -445,7 +449,15 @@ export const protoService = {
     updates: Partial<
       Pick<
         ProtoCase,
-        'status' | 'printer_name' | 'material_name' | 'notes' | 'reprint_count' | 'total_units'
+        | 'status'
+        | 'printer_name'
+        | 'material_name'
+        | 'notes'
+        | 'reprint_count'
+        | 'total_units'
+        | 'assigned_to'
+        | 'priority'
+        | 'material_used_amount'
       >
     >,
     author?: ProtoProfile | null,
@@ -649,6 +661,23 @@ export const protoService = {
     return { upserted: cases.length };
   },
 
+  async bulkUpdateCases(
+    caseIds: string[],
+    updates: Partial<Pick<ProtoCase, 'printer_name' | 'material_name' | 'status' | 'assigned_to' | 'priority'>>,
+  ): Promise<void> {
+    if (caseIds.length === 0) return;
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('proto_cases').update(updates).in('id', caseIds);
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const db = readLocalDb();
+    const idSet = new Set(caseIds);
+    const nowIso = new Date().toISOString();
+    db.cases = db.cases.map((c) => (idSet.has(c.id) ? { ...c, ...updates, updated_at: nowIso } : c));
+    writeLocalDb(db);
+  },
+
   async deleteCase(caseId: string): Promise<void> {
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.from('proto_cases').delete().eq('id', caseId);
@@ -678,20 +707,36 @@ export const protoService = {
     name: string;
     technology: 'FDM' | 'SLA';
     default_category: ProtoCategory | null;
+    assigned_categories?: ProtoCategory[];
+    working_mode?: PrinterWorkingMode;
+    assigned_staff_id?: string | null;
+    default_material?: string;
     model: string;
     ip_address?: string;
     serial_or_id?: string;
+    notes?: string;
   }): Promise<ProtoPrinter> {
+    const fallbackCat: ProtoCategory = input.technology === 'FDM' ? 'FDM' : 'SLA_DENTAL';
+    const cats: ProtoCategory[] = input.assigned_categories && input.assigned_categories.length > 0
+      ? input.assigned_categories
+      : input.default_category
+        ? [input.default_category]
+        : [fallbackCat];
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase
         .from('proto_printers')
         .insert({
           name: input.name.trim(),
           technology: input.technology,
-          default_category: input.default_category,
+          default_category: input.default_category ?? cats[0],
+          assigned_categories: cats,
+          working_mode: input.working_mode ?? 'auto',
+          assigned_staff_id: input.assigned_staff_id || null,
+          default_material: input.default_material?.trim() || null,
           model: input.model.trim() || null,
           ip_address: input.ip_address?.trim() || null,
           serial_or_id: input.serial_or_id?.trim() || null,
+          notes: input.notes?.trim() || null,
         })
         .select()
         .single();
@@ -703,10 +748,15 @@ export const protoService = {
       id: crypto.randomUUID(),
       name: input.name.trim(),
       technology: input.technology,
-      default_category: input.default_category,
+      default_category: input.default_category ?? cats[0],
+      assigned_categories: cats,
+      working_mode: input.working_mode ?? 'auto',
+      assigned_staff_id: input.assigned_staff_id || null,
+      default_material: input.default_material?.trim() || null,
       model: input.model.trim() || null,
       ip_address: input.ip_address?.trim() || null,
       serial_or_id: input.serial_or_id?.trim() || null,
+      notes: input.notes?.trim() || null,
       live_status: 'OFFLINE',
       is_active: true,
       created_at: new Date().toISOString(),
@@ -714,6 +764,44 @@ export const protoService = {
     db.printers.push(row);
     writeLocalDb(db);
     return row;
+  },
+
+  async updatePrinter(
+    printerId: string,
+    updates: Partial<
+      Pick<
+        ProtoPrinter,
+        | 'name'
+        | 'technology'
+        | 'default_category'
+        | 'assigned_categories'
+        | 'working_mode'
+        | 'assigned_staff_id'
+        | 'default_material'
+        | 'model'
+        | 'ip_address'
+        | 'serial_or_id'
+        | 'notes'
+        | 'is_active'
+      >
+    >,
+  ): Promise<ProtoPrinter> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('proto_printers')
+        .update(updates)
+        .eq('id', printerId)
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return data as ProtoPrinter;
+    }
+    const db = readLocalDb();
+    const idx = db.printers.findIndex((p) => p.id === printerId);
+    if (idx === -1) throw new Error('Printer not found');
+    db.printers[idx] = { ...db.printers[idx], ...updates };
+    writeLocalDb(db);
+    return db.printers[idx];
   },
 
   async deletePrinter(printerId: string): Promise<void> {
@@ -818,6 +906,104 @@ export const protoService = {
     }
     const db = readLocalDb();
     db.profiles = db.profiles.filter((p) => p.id !== userId);
+    writeLocalDb(db);
+  },
+
+  async listTasks(): Promise<ProtoTask[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('proto_tasks')
+        .select('*')
+        .order('status', { ascending: true })
+        .order('due_date', { ascending: true, nullsFirst: false })
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ProtoTask[];
+    }
+    return readLocalDb().tasks ?? [];
+  },
+
+  async createTask(
+    input: {
+      title: string;
+      category: ShopTaskCategory;
+      priority: 'low' | 'normal' | 'high' | 'urgent';
+      printer_id?: string | null;
+      case_id?: string | null;
+      assigned_to?: string | null;
+      due_date?: string | null;
+      notes?: string | null;
+    },
+    creatorId?: string | null,
+  ): Promise<ProtoTask> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('proto_tasks')
+        .insert({
+          title: input.title.trim(),
+          category: input.category,
+          priority: input.priority,
+          printer_id: input.printer_id || null,
+          case_id: input.case_id || null,
+          assigned_to: input.assigned_to || null,
+          due_date: input.due_date || null,
+          notes: input.notes?.trim() || null,
+          created_by: creatorId || null,
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return data as ProtoTask;
+    }
+    const db = readLocalDb();
+    const nowIso = new Date().toISOString();
+    const row: ProtoTask = {
+      id: crypto.randomUUID(),
+      title: input.title.trim(),
+      category: input.category,
+      priority: input.priority,
+      status: 'pending',
+      printer_id: input.printer_id || null,
+      case_id: input.case_id || null,
+      assigned_to: input.assigned_to || null,
+      due_date: input.due_date || null,
+      notes: input.notes?.trim() || null,
+      created_by: creatorId || null,
+      completed_at: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    db.tasks = [row, ...(db.tasks ?? [])];
+    writeLocalDb(db);
+    return row;
+  },
+
+  async updateTask(
+    taskId: string,
+    updates: Partial<Pick<ProtoTask, 'status' | 'priority' | 'printer_id' | 'assigned_to' | 'due_date' | 'notes' | 'title'>>,
+  ): Promise<void> {
+    const completed_at = updates.status === 'done' ? new Date().toISOString() : updates.status ? null : undefined;
+    if (isSupabaseConfigured && supabase) {
+      const payload = { ...updates, ...(completed_at !== undefined ? { completed_at } : {}) };
+      const { error } = await supabase.from('proto_tasks').update(payload).eq('id', taskId);
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const db = readLocalDb();
+    db.tasks = (db.tasks ?? []).map((t) =>
+      t.id === taskId ? { ...t, ...updates, ...(completed_at !== undefined ? { completed_at } : {}), updated_at: new Date().toISOString() } : t,
+    );
+    writeLocalDb(db);
+  },
+
+  async deleteTask(taskId: string): Promise<void> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('proto_tasks').delete().eq('id', taskId);
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const db = readLocalDb();
+    db.tasks = (db.tasks ?? []).filter((t) => t.id !== taskId);
     writeLocalDb(db);
   },
 };
