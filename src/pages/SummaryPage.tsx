@@ -84,7 +84,7 @@ export function SummaryPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#040A2B]">
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">
             Doctor &amp; Client Summary
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
@@ -133,7 +133,7 @@ export function SummaryPage() {
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value as ProtoCategory | 'ALL')}
-            className="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white"
+            className="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-surface"
           >
             <option value="ALL">All Departments</option>
             <option value="SLA_DENTAL">Dental SLA</option>
@@ -193,13 +193,13 @@ export function SummaryPage() {
                         {g.templates > 0 ? `${g.templates}T` : '—'}
                       </td>
                       <td className="py-3 px-4 text-right text-amber-700">{g.reprints || '—'}</td>
-                      <td className="py-3 px-4 text-right font-bold text-[#040A2B]">{g.totalUnits}</td>
+                      <td className="py-3 px-4 text-right font-bold text-ink">{g.totalUnits}</td>
                     </tr>
                   );
                 })}
               </tbody>
               <tfoot>
-                <tr className="bg-slate-100 font-bold text-sm text-[#040A2B] border-t border-slate-200">
+                <tr className="bg-slate-100 font-bold text-sm text-ink border-t border-slate-200">
                   <td className="py-3 px-4" colSpan={2}>
                     Grand Total
                   </td>

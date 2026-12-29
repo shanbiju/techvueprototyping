@@ -53,7 +53,7 @@ function PrinterRow({ printer }: { printer: ProtoPrinter }) {
       {printing && (
         <div className="flex items-center gap-2 mt-1.5">
           <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full rounded-full bg-blue-600" style={{ width: `${pct ?? 0}%` }} />
+            <div className="h-full rounded-full bg-active" style={{ width: `${pct ?? 0}%` }} />
           </div>
           <span className="text-xs text-slate-600 tabular-nums">{[pct === null ? null : `${pct}%`, remaining].filter(Boolean).join(', ') || 'In progress'}</span>
         </div>

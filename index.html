@@ -12,6 +12,15 @@
     <link rel="apple-touch-icon" href="/icons/icon-512.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>TechVue Prototyping</title>
+    <script>
+      // Before first paint, so dark mode never flashes white. Same key as src/lib/theme.ts
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem('tv-theme'); } catch (e) { /* storage blocked */ }
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
     <link rel="preload" as="image" href="/branding/techvue-logo-192.png" />
     <style>
       /* Loading animation: the logo is "printed" layer by layer. Used here before the app
@@ -28,6 +37,11 @@
       .tv-loader-head i { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; animation: tv-sweep .36s linear infinite alternate; }
       .tv-loader-head i::before { content: ""; position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: #009a3e; box-shadow: 0 0 10px #65c449; }
       .tv-loader-label { font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #475569; }
+      /* The logo image is white behind, so in dark mode it sits on a white tile */
+      [data-theme="dark"] .tv-loader-screen { background: #0b1220; }
+      [data-theme="dark"] .tv-loader-inline { background: #151d2e; }
+      [data-theme="dark"] .tv-loader-stage { background: #fff; border-radius: 8px; box-shadow: 0 0 0 calc(var(--tv-size) * .12) #fff; margin: calc(var(--tv-size) * .12); }
+      [data-theme="dark"] .tv-loader-label { color: #b3c0d2; }
       @keyframes tv-print {
         0% { clip-path: inset(100% 0 0 0); opacity: 1; animation-timing-function: steps(24, end); }
         68% { clip-path: inset(0 0 0 0); opacity: 1; }

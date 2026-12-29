@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { LogOut, ShieldCheck, UserCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AndroidAppSection } from '@/components/AndroidAppLink';
+import { ThemePicker } from '@/components/ThemeSwitch';
 import { canNotify, desktopAlertsEnabled, setDesktopAlerts } from '@/hooks/usePrinterAlerts';
 import { showToast } from '@/lib/toast';
 import { formatIstDateTime } from '@/utils/dates';
@@ -20,17 +21,17 @@ export function ProfilePage() {
   return (
     <div className="max-w-xl space-y-5">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#040A2B]">My Profile</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-ink">My Profile</h1>
         <p className="text-xs sm:text-sm text-slate-500">TechVue Prototyping account details.</p>
       </div>
 
       <div className="tv-card p-6 space-y-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#040A2B] text-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-2xl bg-navy text-white flex items-center justify-center">
             <UserCircle className="w-7 h-7" />
           </div>
           <div>
-            <div className="text-lg font-bold text-[#040A2B]">{profile.full_name}</div>
+            <div className="text-lg font-bold text-ink">{profile.full_name}</div>
             <div className="text-xs text-slate-500">{profile.email}</div>
           </div>
         </div>
@@ -57,6 +58,11 @@ export function ProfilePage() {
               {formatIstDateTime(profile.last_login_at)}
             </div>
           </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-semibold text-slate-900">Appearance</span>
+          <div className="w-64"><ThemePicker /></div>
         </div>
 
         {canNotify() && (

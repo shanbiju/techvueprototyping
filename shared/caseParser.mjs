@@ -198,6 +198,16 @@ function isSubsetupOrDateFolder(name) {
 }
 
 /**
+ * An extra piece of a tray is saved beside it with one more number: "Upper 13 1.stl" next to
+ * "Upper 13.stl". Copies in subfolders, "- Copy" and "_A" files are not extra pieces.
+ */
+function isExtraPiece(file, siblingNames) {
+  const name = String(file.relative_path || file.file_name || '').toLowerCase();
+  const base = name.match(/^(.*\d)\s+\d{1,2}(\.[a-z0-9]+)$/);
+  return Boolean(base && siblingNames.has(base[1] + base[2]));
+}
+
+/**
  * Computes Dental tray counts, ranges, and clean summary with T notation for templates.
  */
 export function summarizeDentalFiles(parsedFiles) {
@@ -209,6 +219,9 @@ export function summarizeDentalFiles(parsedFiles) {
   let lowerTemplates = 0;
   let upperTemplates = 0;
   let otherTemplates = 0;
+  let lowerExtra = 0;
+  let upperExtra = 0;
+  const names = new Set(parsedFiles.map((f) => String(f.relative_path || f.file_name || '').toLowerCase()));
 
   for (const pf of parsedFiles) {
     if (pf.part_kind === 'archive') continue;
@@ -218,6 +231,12 @@ export function summarizeDentalFiles(parsedFiles) {
       if (pf.arch === 'lower') lowerTemplates += 1;
       else if (pf.arch === 'upper') upperTemplates += 1;
       else otherTemplates += 1;
+      continue;
+    }
+
+    if (pf.arch !== 'none' && isExtraPiece(pf, names)) {
+      if (pf.arch === 'lower') lowerExtra += 1;
+      else upperExtra += 1;
       continue;
     }
 
@@ -241,8 +260,8 @@ export function summarizeDentalFiles(parsedFiles) {
   const lowerUnique = [...new Set(lowerNumbers)].sort((a, b) => a - b);
   const upperUnique = [...new Set(upperNumbers)].sort((a, b) => a - b);
 
-  const lowerTrays = lowerUnique.length + lowerUntaggedModels;
-  const upperTrays = upperUnique.length + upperUntaggedModels;
+  const lowerTrays = lowerUnique.length + lowerUntaggedModels + lowerExtra;
+  const upperTrays = upperUnique.length + upperUntaggedModels + upperExtra;
   const templateCount = lowerTemplates + upperTemplates + otherTemplates;
   const totalUnits = lowerTrays + upperTrays + unarchModels + templateCount;
 

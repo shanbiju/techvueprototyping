@@ -51,7 +51,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#040A2B]">{meta.label}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">{meta.label}</h1>
           <p className="text-xs sm:text-sm text-slate-500">
             {filtered.length} case(s) ·{' '}
             {category === 'SLA_DENTAL'
@@ -71,7 +71,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                 filtered,
               )
             }
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             Export Excel
@@ -92,7 +92,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
         <select
           value={clientFilter}
           onChange={(e) => setClientFilter(e.target.value)}
-          className="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white min-w-[190px]"
+          className="px-3 py-2 text-xs border border-slate-300 rounded-xl bg-surface min-w-[190px]"
         >
           <option value="ALL">
             All {category === 'SLA_DENTAL' ? 'Doctors / Labs' : 'Customers'} ({clients.length})
@@ -111,7 +111,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search case, patient, design..."
-            className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-[#0047B3]"
+            className="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl outline-none focus:border-link"
           />
         </div>
       </div>
@@ -178,7 +178,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                         <td className="py-3 px-4 text-xs font-bold text-sky-700">
                           {c.template_count > 0 ? `${c.template_count}T` : '—'}
                         </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#040A2B]">
+                        <td className="py-3 px-4 text-right font-bold text-ink">
                           {c.total_units}
                         </td>
                       </>
@@ -187,7 +187,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                         <td className="py-3 px-4 text-xs font-mono text-slate-600">
                           {c.primary_format || 'STL'}
                         </td>
-                        <td className="py-3 px-4 text-right font-bold text-[#040A2B]">
+                        <td className="py-3 px-4 text-right font-bold text-ink">
                           {c.total_units}
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-600">{c.printer_name || '—'}</td>

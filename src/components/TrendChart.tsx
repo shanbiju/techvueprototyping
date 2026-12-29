@@ -5,10 +5,10 @@ import type { TrendDay } from '@/utils/trend';
 
 // Checked for colour-blind separation in this order; keep the order when stacking
 const SERIES: { id: ProtoCategory; color: string }[] = [
-  { id: 'SLA_DENTAL', color: '#2F74E0' },
-  { id: 'SLA_JEWELLERY', color: '#D98E04' },
-  { id: 'SLA_NORMAL', color: '#7A5AE0' },
-  { id: 'FDM', color: '#2E9E4F' },
+  { id: 'SLA_DENTAL', color: 'var(--tv-chart-dental)' },
+  { id: 'SLA_JEWELLERY', color: 'var(--tv-chart-jewellery)' },
+  { id: 'SLA_NORMAL', color: 'var(--tv-chart-sla)' },
+  { id: 'FDM', color: 'var(--tv-chart-fdm)' },
 ];
 
 function niceMax(value: number): number {

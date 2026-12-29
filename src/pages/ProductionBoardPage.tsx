@@ -80,7 +80,7 @@ export function ProductionBoardPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search client, patient, printer..."
-            className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl shadow-xs outline-none focus:border-[#4B8DF8]"
+            className="w-full pl-8 pr-3 py-2 text-xs bg-surface border border-slate-200 rounded-xl shadow-xs outline-none focus:border-[#4B8DF8]"
           />
         </div>
       </div>
@@ -113,7 +113,7 @@ export function ProductionBoardPage() {
                         <div
                           key={c.id}
                           onClick={() => setSelectedCase(c)}
-                          className="rounded-2xl bg-[#F8FAFC] hover:bg-white border border-slate-200/80 p-3 space-y-2 cursor-pointer transition-all shadow-2xs"
+                          className="rounded-2xl bg-canvas-soft hover:bg-surface border border-slate-200/80 p-3 space-y-2 cursor-pointer transition-all shadow-2xs"
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeClass}`}>

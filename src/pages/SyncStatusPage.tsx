@@ -14,7 +14,7 @@ export function SyncStatusPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#040A2B]">Folder Sync Centre</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">Folder Sync Centre</h1>
           <p className="text-xs sm:text-sm text-slate-500">
             Zero-click background watcher on the production PC plus manual browser folder import.
           </p>
@@ -35,15 +35,15 @@ export function SyncStatusPage() {
           <div className="text-sm font-bold text-slate-900">{CONNECTION_META[state].label}</div>
           <div className="text-xs text-slate-600">{CONNECTION_META[state].detail}</div>
         </div>
-        <button type="button" onClick={() => void refetch()} className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50">
+        <button type="button" onClick={() => void refetch()} className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-surface hover:bg-slate-50">
           Check again
         </button>
       </div>
 
       {/* Registered Sync Computers */}
       <div className="tv-card p-5 space-y-3">
-        <h2 className="text-sm font-bold text-[#040A2B] flex items-center gap-2">
-          <Laptop className="w-4 h-4 text-[#0047B3]" />
+        <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+          <Laptop className="w-4 h-4 text-link" />
           Production PC Sync Agents
         </h2>
         {isLoading ? (
@@ -51,14 +51,14 @@ export function SyncStatusPage() {
         ) : devices.length === 0 ? (
           <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600">
             No Windows background sync agent has checked in yet. Register it once on the production PC below so{' '}
-            <code className="bg-white px-1 py-0.5 rounded border">G:\Sreehari (May 2026)</code> syncs automatically on startup.
+            <code className="bg-surface px-1 py-0.5 rounded border">G:\Sreehari (May 2026)</code> syncs automatically on startup.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {devices.map((dev) => (
               <div key={dev.id} className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-sm text-[#040A2B]">{dev.computer_name}</span>
+                  <span className="font-bold text-sm text-ink">{dev.computer_name}</span>
                   {isAgentAlive(dev) ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                       <CheckCircle2 className="w-3 h-3" />
@@ -89,7 +89,7 @@ export function SyncStatusPage() {
 
       {/* One-time Windows Autostart Setup Guide */}
       <div className="tv-card p-5 space-y-3">
-        <h2 className="text-sm font-bold text-[#040A2B] flex items-center gap-2">
+        <h2 className="text-sm font-bold text-ink flex items-center gap-2">
           <Terminal className="w-4 h-4 text-emerald-700" />
           One-Time Windows Background Sync Setup (No Script Needed While Opening Web App)
         </h2>
@@ -106,7 +106,7 @@ export function SyncStatusPage() {
             From then on, Windows starts the silent watcher automatically at login — simply open the web app from anywhere and today&apos;s cases are already logged.
           </li>
         </ol>
-        <div className="rounded-xl bg-slate-900 text-slate-100 p-3 text-xs font-mono flex items-center gap-2 overflow-x-auto">
+        <div className="rounded-xl bg-inverse text-white/90 p-3 text-xs font-mono flex items-center gap-2 overflow-x-auto">
           <FolderSync className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>Watched roots: 1) FDM · 2) SLA · Dental · Jewellery (ZIP bundles skipped automatically)</span>
         </div>

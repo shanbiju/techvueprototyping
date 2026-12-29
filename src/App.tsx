@@ -47,7 +47,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
   if (!profile && needsRetry) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#F4F6FA] p-6">
+      <div className="min-h-dvh flex items-center justify-center bg-canvas p-6">
         <div role="alert" className="tv-card p-6 max-w-sm text-center space-y-3">
           <h1 className="text-lg font-bold text-slate-900">Can't connect</h1>
           <p className="text-sm text-slate-600">{error}</p>

@@ -244,7 +244,7 @@ export function WorkLogPage() {
           <button
             type="button"
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-white border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-surface border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
@@ -253,7 +253,7 @@ export function WorkLogPage() {
             type="button"
             onClick={handleCopySummary}
             disabled={filteredCases.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-white border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-surface border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? 'Copied' : 'WhatsApp'}
@@ -262,7 +262,7 @@ export function WorkLogPage() {
             type="button"
             onClick={handleExportXlsx}
             disabled={filteredCases.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-white border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-surface border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             {selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Excel'}
@@ -344,7 +344,7 @@ export function WorkLogPage() {
                     <Link
                       to="/team"
                       key={p.id}
-                      className="flex items-center gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-slate-100 hover:border-[#4B8DF8]/40 transition-colors"
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-canvas-soft border border-slate-100 hover:border-[#4B8DF8]/40 transition-colors"
                     >
                       <div className={`w-11 h-11 rounded-2xl ${isOff ? 'bg-slate-300' : style.bg} text-white flex items-center justify-center shrink-0 shadow-xs`}>
                         <Icon className="w-5 h-5" />
@@ -419,7 +419,7 @@ export function WorkLogPage() {
                 onClick={() => setDateMode(opt.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
                   dateMode === opt.id
-                    ? 'bg-slate-900 text-white'
+                    ? 'bg-inverse text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -431,7 +431,7 @@ export function WorkLogPage() {
                 type="date"
                 value={customDate}
                 onChange={(e) => setCustomDate(e.target.value)}
-                className="px-2.5 py-1 text-xs border border-slate-200 rounded-xl bg-white"
+                className="px-2.5 py-1 text-xs border border-slate-200 rounded-xl bg-surface"
               />
             )}
           </div>
@@ -503,7 +503,7 @@ export function WorkLogPage() {
 
       {/* Bulk Assignment Bar (when rows checked) */}
       {selectedIds.size > 0 && (
-        <div className="tv-card p-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2.5">
+        <div className="tv-card p-3.5 bg-inverse text-white flex flex-wrap items-center justify-between gap-2.5">
           <div className="text-xs font-bold">
             {selectedIds.size} case(s) selected — Bulk Assign:
           </div>

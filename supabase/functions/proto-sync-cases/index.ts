@@ -61,9 +61,11 @@ Deno.serve(async (req) => {
 
     let actorId: string | null = null;
     let authorized = false;
+    let isSyncAgent = false;
 
     if (expectedSyncSecret && providedSecret === expectedSyncSecret) {
       authorized = true;
+      isSyncAgent = true;
     } else if (authHeader) {
       const callerClient = createClient(supabaseUrl, anonKey, {
         global: { headers: { Authorization: authHeader } },
@@ -165,28 +167,24 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (cases.length === 0) {
-      return new Response(JSON.stringify({ upserted: 0, printers_updated: printers.length }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    // Folders deleted or moved on the production PC; only the sync agent may report these
+    let removed = 0;
+    if (isSyncAgent && Array.isArray(body.removed_paths) && body.removed_paths.length > 0) {
+      const { data, error: removeErr } = await adminClient.rpc('proto_mark_cases_removed', {
+        p_paths: body.removed_paths.map(String).slice(0, 500),
       });
+      if (removeErr) return jsonResponse({ error: `Case removal failed: ${removeErr.message}` }, 500);
+      removed = Number(data ?? 0);
     }
 
-    const folderPaths = cases.map((c) => c.folder_path);
-    const { data: existingRows, error: existingErr } = await adminClient
-      .from('proto_cases')
-      .select('id, folder_path, printer_name, material_name, notes, status, reprint_count')
-      .in('folder_path', folderPaths);
-    // Without the existing rows, the upsert below would wipe staff edits
-    if (existingErr) return jsonResponse({ error: `Case lookup failed: ${existingErr.message}` }, 500);
-
-    const existingMap = new Map(
-      (existingRows ?? []).map((r) => [r.folder_path, r]),
-    );
+    if (cases.length === 0) {
+      return jsonResponse({ upserted: 0, removed, printers_updated: printers.length });
+    }
 
     const nowIso = new Date().toISOString();
+    // Printer, material, notes, status and reprint count are left out on purpose: columns not
+    // sent keep what staff entered in the web app (new cases get the table defaults)
     const upsertPayload = cases.map((c) => {
-      const prev = existingMap.get(c.folder_path);
       return {
         category: c.category,
         client_name: c.client_name,
@@ -205,12 +203,8 @@ Deno.serve(async (req) => {
         source: c.source ?? 'folder_sync',
         folder_modified_at: c.folder_modified_at,
         synced_at: nowIso,
-        // Preserve manual edits made by staff in the web app
-        printer_name: prev?.printer_name ?? null,
-        material_name: prev?.material_name ?? null,
-        notes: prev?.notes ?? null,
-        status: prev?.status ?? 'logged',
-        reprint_count: prev?.reprint_count ?? 0,
+        // A folder that came back makes its case visible again
+        removed_at: null,
         ...(actorId ? { logged_by: actorId } : {}),
       };
     });
@@ -275,7 +269,7 @@ Deno.serve(async (req) => {
       }
     }
     return new Response(
-      JSON.stringify({ upserted: upsertedCases?.length ?? 0 }),
+      JSON.stringify({ upserted: upsertedCases?.length ?? 0, removed }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
     );
   } catch (err) {

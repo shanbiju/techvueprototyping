@@ -17,6 +17,7 @@ import {
 } from '../shared/caseParser.mjs';
 import { describeNetworkError, postJson } from './net.mjs';
 import { getPrinterSnapshot, startPrinterMonitor } from './printerMonitor.mjs';
+import { findRemovedCases } from './removals.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STATE_FILE = path.join(__dirname, 'sync-state.json');
@@ -82,24 +83,28 @@ function hashCase(c) {
   });
 }
 
-async function walkFolder(dir, rootDir, out) {
+async function walkFolder(dir, rootDir, out, scan) {
   let dirEntries;
   try {
     dirEntries = await fs.readdir(dir, { withFileTypes: true });
   } catch {
+    scan.complete = false;
     return;
   }
   for (const d of dirEntries) {
     const full = path.join(dir, d.name);
     if (d.isDirectory()) {
-      await walkFolder(full, rootDir, out);
+      await walkFolder(full, rootDir, out, scan);
     } else if (d.isFile()) {
       const ext = path.extname(d.name).toLowerCase();
       if (!PRINTABLE_EXTENSIONS.has(ext) && !ARCHIVE_EXTENSIONS.has(ext)) continue;
       try {
         const st = await fs.stat(full);
         // Stability guard: skip files larger than 0 that were modified less than 1.5s ago while copying
-        if (Date.now() - st.mtimeMs < 1500) continue;
+        if (Date.now() - st.mtimeMs < 1500) {
+          scan.complete = false;
+          continue;
+        }
         const rel = path.relative(rootDir, full).replace(/\\/g, '/');
         out.push({
           relativePath: rel,
@@ -108,6 +113,7 @@ async function walkFolder(dir, rootDir, out) {
         });
       } catch {
         // File locked or mid-copy; next scan will pick it up
+        scan.complete = false;
       }
     }
   }
@@ -115,13 +121,16 @@ async function walkFolder(dir, rootDir, out) {
 
 async function collectAllEntries(watchRoot) {
   const entries = [];
+  // `complete` turns false when anything was skipped, so a gap is not mistaken for a deletion
+  const scan = { complete: true, scannedTops: [] };
   for (const top of WATCHED_TOP_FOLDERS) {
     const target = path.join(watchRoot, top);
     if (fsSync.existsSync(target)) {
-      await walkFolder(target, watchRoot, entries);
+      await walkFolder(target, watchRoot, entries, scan);
+      scan.scannedTops.push(top);
     }
   }
-  return entries;
+  return { entries, scan };
 }
 
 const ENDPOINT = `${SUPABASE_URL}/functions/v1/proto-sync-cases`;
@@ -129,7 +138,7 @@ const ENDPOINT = `${SUPABASE_URL}/functions/v1/proto-sync-cases`;
 // Most recent sync failure; reported with the next request that gets through
 let lastSyncError = null;
 
-function buildRequest(cases, printers, lastError) {
+function buildRequest(cases, printers, lastError, removedPaths = []) {
   return {
     device: {
       device_key: `${os.hostname().toLowerCase()}-g-sync`,
@@ -139,6 +148,7 @@ function buildRequest(cases, printers, lastError) {
     },
     cases,
     printers,
+    ...(removedPaths.length > 0 ? { removed_paths: removedPaths } : {}),
   };
 }
 
@@ -149,12 +159,13 @@ function authHeaders() {
   };
 }
 
-async function uploadBatch(cases, lastError = null) {
+async function uploadBatch(cases, lastError = null, removedPaths = []) {
   if (!SUPABASE_URL || !SYNC_SECRET) {
     throw new Error('Missing SUPABASE_URL or PROTO_SYNC_KEY in sync-agent/.env');
   }
-  return postJson(ENDPOINT, buildRequest(cases, getPrinterSnapshot(), lastError), authHeaders());
+  return postJson(ENDPOINT, buildRequest(cases, getPrinterSnapshot(), lastError, removedPaths), authHeaders());
 }
+
 let scanning = false;
 let rerunRequested = false;
 
@@ -173,7 +184,7 @@ async function runSyncCycle(reason = 'scheduled') {
       return;
     }
 
-    const entries = await collectAllEntries(WATCH_ROOT);
+    const { entries, scan } = await collectAllEntries(WATCH_ROOT);
     const parsedCases = buildCasesFromFileList(WATCH_ROOT, entries);
     const state = await readState();
 
@@ -185,7 +196,9 @@ async function runSyncCycle(reason = 'scheduled') {
       }
     }
 
-    log('INFO', `[${reason}] Scanned ${entries.length} files -> ${parsedCases.length} cases (${changed.length} new/updated)`);
+    const removed = findRemovedCases(Object.keys(state.hashes), parsedCases, { watchRoot: WATCH_ROOT, ...scan });
+
+    log('INFO', `[${reason}] Scanned ${entries.length} files -> ${parsedCases.length} cases (${changed.length} new/updated, ${removed.length} removed)`);
 
     if (DRY_RUN) {
       for (const sample of parsedCases.slice(0, 15)) {
@@ -199,7 +212,7 @@ async function runSyncCycle(reason = 'scheduled') {
     for (const c of changed) queueMap.set(c.folder_path, c);
     const toSync = [...queueMap.values()];
 
-    if (toSync.length === 0) {
+    if (toSync.length === 0 && removed.length === 0) {
       // Send lightweight heartbeat every cycle
       await uploadBatch([], null);
       lastSyncError = null;
@@ -223,8 +236,17 @@ async function runSyncCycle(reason = 'scheduled') {
       await writeState(state);
     }
 
+    // After the uploads, so a moved folder appears in its new place before the old one goes
+    for (let i = 0; i < removed.length; i += 200) {
+      const slice = removed.slice(i, i + 200);
+      const res = await uploadBatch([], null, slice);
+      if (typeof res?.removed !== 'number') throw new Error('Server did not confirm the removed cases');
+      for (const p of slice) delete state.hashes[p];
+      await writeState(state);
+    }
+
     lastSyncError = null;
-    log('INFO', `Synced ${toSync.length} cases to Supabase successfully.`);
+    log('INFO', `Synced ${toSync.length} cases, removed ${removed.length}.`);
   } catch (err) {
     // Unsent cases stay in state.pending, so the next cycle picks them up again
     lastSyncError = `Sync error: ${describeNetworkError(err)}`;

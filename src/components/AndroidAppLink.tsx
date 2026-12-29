@@ -24,7 +24,7 @@ function DownloadLink({ className }: { className: string }) {
 export function AndroidAppButton() {
   if (detectPlatform() !== 'android-web') return null;
   return (
-    <DownloadLink className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-slate-200 text-slate-800 hover:bg-slate-50" />
+    <DownloadLink className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-sm font-semibold bg-surface border border-slate-200 text-slate-800 hover:bg-slate-50" />
   );
 }
 
@@ -42,7 +42,7 @@ export function AndroidAppBanner() {
   };
   return (
     <div className="tv-card p-3 flex items-center gap-3">
-      <img src="/branding/techvue-logo-192.png" alt="" className="w-10 h-10 object-contain shrink-0" />
+      <img src="/branding/techvue-logo-192.png" alt="" className="w-10 h-10 object-contain shrink-0 rounded-lg bg-[#fff]" />
       <div className="flex-1 min-w-0">
         <div className="text-sm font-bold text-slate-900">Get the Android app</div>
         <a href={APK_URL} download="TechVue-Prototyping.apk" className="text-sm font-semibold text-blue-700 underline">Download APK</a>

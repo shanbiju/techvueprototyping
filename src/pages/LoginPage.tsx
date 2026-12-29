@@ -31,14 +31,14 @@ export function LoginPage() {
   const displayError = error || authContextError;
 
   return (
-    <div className="min-h-dvh flex flex-col lg:flex-row bg-[#F6F8FB]">
+    <div className="min-h-dvh flex flex-col lg:flex-row bg-canvas">
       {/* Left Brand Panel */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#040A2B] text-white p-12 flex-col justify-between relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 bg-[#040a2b] text-white p-12 flex-col justify-between relative overflow-hidden">
         <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-[#009A3E]/15 blur-3xl pointer-events-none" />
         <div className="absolute -left-24 -bottom-24 w-96 h-96 rounded-full bg-[#0047B3]/20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md">
+          <div className="w-12 h-12 rounded-xl bg-[#fff] p-1.5 flex items-center justify-center shadow-md">
             <img src="/branding/techvue-logo-192.png" alt="TechVue Logo" className="w-full h-full object-contain" />
           </div>
           <div>
@@ -51,7 +51,7 @@ export function LoginPage() {
           <h2 className="text-3xl font-bold leading-tight">
             Automatic daily tracking for FDM, Normal SLA, Dental &amp; Jewellery.
           </h2>
-          <p className="text-slate-300 text-sm leading-relaxed">
+          <p className="text-white/75 text-sm leading-relaxed">
             Synced automatically from your production folders — counting Upper/Lower dental trays, Templates (T), jewellery designs, and FDM/SLA parts without manual entry.
           </p>
           <div className="grid grid-cols-2 gap-4 pt-2">
@@ -59,11 +59,11 @@ export function LoginPage() {
               <div className="text-emerald-400 font-semibold text-sm flex items-center gap-1.5">
                 <Layers className="w-4 h-4" /> Smart STL Counter
               </div>
-              <div className="text-xs text-slate-300 mt-1">Auto-parses Lower/Upper ranges &amp; T templates</div>
+              <div className="text-xs text-white/75 mt-1">Auto-parses Lower/Upper ranges &amp; T templates</div>
             </div>
             <div className="rounded-xl bg-white/5 border border-white/10 p-4">
               <div className="text-sky-400 font-semibold text-sm">Zero Extra Clicks</div>
-              <div className="text-xs text-slate-300 mt-1">Cases log automatically by folder date</div>
+              <div className="text-xs text-white/75 mt-1">Cases log automatically by folder date</div>
             </div>
           </div>
         </div>
@@ -78,16 +78,16 @@ export function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex flex-col items-center text-center mb-6">
-            <div className="w-16 h-16 rounded-2xl bg-white p-2 shadow-sm border border-slate-200 mb-3">
+            <div className="w-16 h-16 rounded-2xl bg-[#fff] p-2 shadow-sm border border-slate-200 mb-3">
               <img src="/branding/techvue-logo-192.png" alt="TechVue Logo" className="w-full h-full object-contain" />
             </div>
-            <h1 className="text-2xl font-bold text-[#040A2B]">TechVue Prototyping</h1>
+            <h1 className="text-2xl font-bold text-ink">TechVue Prototyping</h1>
             <p className="text-xs text-slate-500 mt-0.5">Daily 3D Printing Work Log</p>
           </div>
 
           <div className="tv-card p-6 sm:p-8">
             <div className="mb-6">
-              <h2 className="text-xl font-bold text-[#040A2B]">Sign in to Prototyping</h2>
+              <h2 className="text-xl font-bold text-ink">Sign in to Prototyping</h2>
               <p className="text-sm text-slate-500 mt-1">
                 Authorized TechVue Prototyping accounts only.
               </p>
@@ -114,7 +114,7 @@ export function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="proto@techvue.in"
-                    className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0047B3] focus:ring-2 focus:ring-[#0047B3]/20 outline-none"
+                    className="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-link focus:ring-2 focus:ring-link/20 outline-none"
                   />
                 </div>
               </div>
@@ -133,7 +133,7 @@ export function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-[#0047B3] focus:ring-2 focus:ring-[#0047B3]/20 outline-none"
+                    className="w-full pl-10 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-link focus:ring-2 focus:ring-link/20 outline-none"
                   />
                   <button
                     type="button"

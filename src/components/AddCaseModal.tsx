@@ -142,9 +142,9 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="fixed inset-0 bg-slate-950/50" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div className="relative z-10 w-full max-w-lg bg-surface rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#040A2B]">Import Folder or Log Case</h2>
+          <h2 className="text-base font-bold text-ink">Import Folder or Log Case</h2>
           <button type="button" onClick={onClose} className="p-1 text-slate-500 hover:bg-slate-100 rounded-lg">
             <X className="w-5 h-5" />
           </button>
@@ -156,7 +156,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
             onClick={() => setTab('folder')}
             className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
               tab === 'folder'
-                ? 'border-[#0047B3] text-[#0047B3]'
+                ? 'border-link text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -167,7 +167,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
             onClick={() => setTab('manual')}
             className={`px-3 py-2 text-xs font-semibold border-b-2 transition-colors ${
               tab === 'manual'
-                ? 'border-[#0047B3] text-[#0047B3]'
+                ? 'border-link text-link'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -207,10 +207,10 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
                 type="button"
                 disabled={busy}
                 onClick={() => folderInputRef.current?.click()}
-                className="w-full border-2 border-dashed border-slate-300 hover:border-[#0047B3] rounded-2xl p-8 flex flex-col items-center justify-center gap-2 text-center transition-colors bg-slate-50/70"
+                className="w-full border-2 border-dashed border-slate-300 hover:border-link rounded-2xl p-8 flex flex-col items-center justify-center gap-2 text-center transition-colors bg-slate-50/70"
               >
-                <FolderUp className="w-8 h-8 text-[#0047B3]" />
-                <div className="text-sm font-semibold text-[#040A2B]">
+                <FolderUp className="w-8 h-8 text-link" />
+                <div className="text-sm font-semibold text-ink">
                   {busy ? 'Scanning & Uploading Cases...' : 'Choose Local Production Folder'}
                 </div>
                 <div className="text-xs text-slate-500">
@@ -226,7 +226,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ProtoCategory)}
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-surface"
                   >
                     <option value="SLA_DENTAL">Dental SLA</option>
                     <option value="SLA_JEWELLERY">Jewellery SLA</option>

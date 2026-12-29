@@ -245,7 +245,7 @@ export function DentalPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#040A2B]">SLA Dental Arch</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-ink">SLA Dental Arch</h1>
           <p className="text-xs sm:text-sm text-slate-500">
             {totals.cases} case(s) · Lower: {totals.lower} · Upper: {totals.upper} · Templates:{' '}
             <strong className="text-sky-700">{totals.t}T</strong> · Total: {totals.units}
@@ -263,7 +263,7 @@ export function DentalPage() {
                 scopedCases,
               )
             }
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             Export Excel
@@ -286,8 +286,8 @@ export function DentalPage() {
           onClick={() => setSubTab('clinics')}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
             subTab === 'clinics'
-              ? 'bg-[#040A2B] text-white'
-              : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+              ? 'bg-navy text-white'
+              : 'bg-surface border border-slate-300 text-slate-700 hover:bg-slate-50'
           }`}
         >
           Cases by Clinic / Doctor
@@ -297,8 +297,8 @@ export function DentalPage() {
           onClick={() => setSubTab('weekly')}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
             subTab === 'weekly'
-              ? 'bg-[#040A2B] text-white'
-              : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+              ? 'bg-navy text-white'
+              : 'bg-surface border border-slate-300 text-slate-700 hover:bg-slate-50'
           }`}
         >
           Weekly Report Generator
@@ -308,8 +308,8 @@ export function DentalPage() {
           onClick={() => setSubTab('history')}
           className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
             subTab === 'history'
-              ? 'bg-[#040A2B] text-white'
-              : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'
+              ? 'bg-navy text-white'
+              : 'bg-surface border border-slate-300 text-slate-700 hover:bg-slate-50'
           }`}
         >
           All Case Records ({allDentalCases.length})
@@ -350,7 +350,7 @@ export function DentalPage() {
               type="week"
               value={selectedWeek}
               onChange={(e) => setSelectedWeek(e.target.value)}
-              className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"
+              className="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-surface"
             />
             <span className="text-[11px] text-slate-500 hidden sm:inline">
               {weekRange.startFormatted} – {weekRange.endFormatted}
@@ -361,7 +361,7 @@ export function DentalPage() {
         <select
           value={clinicFilter}
           onChange={(e) => setClinicFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white min-w-[170px]"
+          className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-surface min-w-[170px]"
         >
           <option value="ALL">All Doctors / Clinics ({clinics.length})</option>
           {clinics.map((cl) => (
@@ -378,7 +378,7 @@ export function DentalPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search clinic, patient, tray..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-[#0047B3]"
+            className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:border-link"
           />
         </div>
 
@@ -403,7 +403,7 @@ export function DentalPage() {
                 .join('\n\n');
               void handleCopy(allText, 'ALL');
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-inverse text-white hover:bg-inverse-hover"
           >
             {copiedId === 'ALL' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedId === 'ALL' ? 'Copied All!' : 'Copy All Reports'}
@@ -434,10 +434,10 @@ export function DentalPage() {
             const sortedDates = [...group.datesMap.keys()].sort((a, b) => b.localeCompare(a));
             return (
               <div key={group.clinicName} className="tv-card overflow-hidden">
-                <div className="px-5 py-3.5 bg-[#040A2B] text-white flex flex-wrap items-center justify-between gap-2">
+                <div className="px-5 py-3.5 bg-navy text-white flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-base font-bold">{group.clinicName}</h2>
-                    <div className="text-xs text-slate-300">
+                    <div className="text-xs text-white/75">
                       {group.cases.length} case(s) · Lower: {group.lowerTrays} · Upper: {group.upperTrays}
                       {group.templates > 0 ? ` · Templates: ${group.templates}T` : ''}
                     </div>
@@ -457,7 +457,7 @@ export function DentalPage() {
                       <div key={dateStr} className="p-4 space-y-2">
                         <div className="flex items-center justify-between text-xs font-bold text-slate-600">
                           <span>{formatDateWithWeekday(dateStr)}</span>
-                          <span className="text-[#040A2B]">{dayTotal} Qty ({dayCases.length} cases)</span>
+                          <span className="text-ink">{dayTotal} Qty ({dayCases.length} cases)</span>
                         </div>
                         <div className="overflow-x-auto border border-slate-200 rounded-xl">
                           <table className="w-full text-left border-collapse text-xs sm:text-sm">
@@ -487,7 +487,7 @@ export function DentalPage() {
                                   <td className="py-2.5 px-3 font-bold text-sky-700">
                                     {c.template_count > 0 ? `${c.template_count}T` : '—'}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right font-bold text-[#040A2B]">
+                                  <td className="py-2.5 px-3 text-right font-bold text-ink">
                                     {c.total_units}
                                   </td>
                                 </tr>
@@ -518,7 +518,7 @@ export function DentalPage() {
                 <div>
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-3">
                     <div>
-                      <h3 className="font-bold text-base text-[#040A2B]">{group.clinicName}</h3>
+                      <h3 className="font-bold text-base text-ink">{group.clinicName}</h3>
                       <div className="text-xs text-slate-500">
                         {group.cases.length} cases · {group.totalUnits} Qty
                         {group.templates > 0 ? ` (incl. ${group.templates}T)` : ''}
@@ -536,7 +536,7 @@ export function DentalPage() {
                   <button
                     type="button"
                     onClick={() => handleCopy(reportText, group.clinicName)}
-                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold border border-slate-300 bg-surface text-slate-700 hover:bg-slate-50"
                   >
                     {copiedId === group.clinicName ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -598,7 +598,7 @@ export function DentalPage() {
                     <td className="py-3 px-4 text-xs font-bold text-sky-700">
                       {c.template_count > 0 ? `${c.template_count}T` : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-[#040A2B]">{c.total_units}</td>
+                    <td className="py-3 px-4 text-right font-bold text-ink">{c.total_units}</td>
                   </tr>
                 ))}
               </tbody>

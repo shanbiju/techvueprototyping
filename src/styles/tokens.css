@@ -1,6 +1,12 @@
 /* TechVue Prototyping — Centralized Design Tokens (Modern Light Card & Vibrant Metric Theme) */
 
 :root {
+  /* Checked for colour-blind separation in this order */
+  --tv-chart-dental: #2f74e0;
+  --tv-chart-jewellery: #d98e04;
+  --tv-chart-sla: #7a5ae0;
+  --tv-chart-fdm: #2e9e4f;
+
   --tv-navy-950: #111827;
   --tv-navy-900: #1e293b;
   --tv-navy-800: #334155;
@@ -28,4 +34,92 @@
 
   --tv-shadow-card: 0 8px 24px -6px rgba(17, 24, 39, 0.06), 0 2px 6px -1px rgba(17, 24, 39, 0.03);
   --tv-shadow-elevated: 0 14px 32px -8px rgba(17, 24, 39, 0.1), 0 4px 12px -4px rgba(17, 24, 39, 0.04);
+}
+
+/* Dark theme. Slate runs the other way round (50 = darkest), so text-slate-900 stays the
+   strongest text. Tints keep their role: 50-200 are backgrounds and borders, 600-900 text. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --tv-surface-canvas: #0b1220;
+  --tv-surface-card: #151d2e;
+  --tv-surface-muted: #1a2436;
+  --tv-border-subtle: #243047;
+  --tv-border-strong: #33425c;
+  --tv-text-primary: #f1f5f9;
+  --tv-text-secondary: #b3c0d2;
+  --tv-text-muted: #93a2b8;
+  --tv-shadow-card: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
+  --tv-shadow-elevated: 0 14px 32px -8px rgba(0, 0, 0, 0.6);
+
+  --tv-chart-dental: #4a87e8;
+  --tv-chart-jewellery: #c98510;
+  --tv-chart-sla: #8b6cf0;
+  --tv-chart-fdm: #35a058;
+
+  --color-surface: #151d2e;
+  --color-canvas: #0b1220;
+  --color-canvas-soft: #111a2b;
+  --color-ink: #f1f5f9;
+  --color-link: #7db0ff;
+  --color-navy: #22304a;
+  --color-inverse: #2b3a56;
+  --color-inverse-hover: #364868;
+
+  --color-slate-50: #1a2436;
+  --color-slate-100: #202c41;
+  --color-slate-200: #2c3a52;
+  --color-slate-300: #3d4d68;
+  --color-slate-400: #8b9ab1;
+  --color-slate-500: #9dacc2;
+  --color-slate-600: #b3c0d2;
+  --color-slate-700: #cbd5e3;
+  --color-slate-800: #dfe6ef;
+  --color-slate-900: #f1f5f9;
+
+  --color-blue-50: #14233f;
+  --color-blue-100: #1a2f57;
+  --color-blue-300: #35568f;
+  --color-blue-600: #6ea8ff;
+  --color-blue-700: #8bb9ff;
+  --color-blue-800: #a9cbff;
+  --color-sky-100: #10324a;
+  --color-sky-200: #1c4a69;
+  --color-sky-700: #7cc8f5;
+  --color-sky-800: #9ad6f9;
+  --color-indigo-100: #272a5c;
+  --color-indigo-200: #3a3f80;
+  --color-indigo-700: #aab2ff;
+  --color-indigo-800: #c0c6ff;
+  --color-emerald-50: #0f2a24;
+  --color-emerald-100: #12382d;
+  --color-emerald-200: #1c5242;
+  --color-emerald-600: #41c98f;
+  --color-emerald-700: #5fdba6;
+  --color-emerald-800: #86e8bf;
+  --color-amber-50: #2c2210;
+  --color-amber-100: #3b2d12;
+  --color-amber-200: #5c4518;
+  --color-amber-600: #efb040;
+  --color-amber-700: #f5c063;
+  --color-amber-800: #f9d08a;
+  --color-amber-900: #fbddaa;
+  --color-rose-50: #331721;
+  --color-rose-100: #451c2a;
+  --color-rose-200: #6a2a3e;
+  --color-rose-600: #fb7a90;
+  --color-rose-700: #fc94a6;
+  --color-rose-800: #fdb0bd;
+}
+
+:root[data-theme='dark'] :is(option, optgroup) {
+  background-color: #151d2e;
+  color: #f1f5f9;
+}
+
+:root[data-theme='dark'] .tv-btn-primary {
+  background-color: #2563eb;
+}
+:root[data-theme='dark'] .tv-btn-primary:hover:not(:disabled) {
+  background-color: #1d4fd0;
 }

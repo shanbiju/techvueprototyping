@@ -292,7 +292,7 @@ export function PrintersStaffPage() {
                       : [];
 
                 return (
-                  <div key={p.id} className="rounded-2xl border border-slate-100 p-4 bg-[#F8FAFC] space-y-3 flex flex-col justify-between">
+                  <div key={p.id} className="rounded-2xl border border-slate-100 p-4 bg-canvas-soft space-y-3 flex flex-col justify-between">
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
@@ -367,12 +367,12 @@ export function PrintersStaffPage() {
                           </span>
                         ))}
                         {p.assigned_staff_id && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface border border-slate-200 text-slate-700">
                             Op: {staffNameById.get(p.assigned_staff_id) || 'Assigned'}
                           </span>
                         )}
                         {p.default_material && (
-                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface border border-slate-200 text-slate-600">
                             {p.default_material}
                           </span>
                         )}
@@ -415,7 +415,7 @@ export function PrintersStaffPage() {
                         {p.last_telemetry_at ? `Updated ${formatIstDateTime(p.last_telemetry_at)}` : 'Ready'}
                       </span>
                       {isAdmin && (
-                        <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5">
+                        <div className="inline-flex rounded-lg bg-surface border border-slate-200 p-0.5">
                           <button
                             type="button"
                             onClick={() => handleQuickTechSwitch(p, 'FDM')}
@@ -627,7 +627,7 @@ export function PrintersStaffPage() {
       {editingPrinter && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs" onClick={() => setEditingPrinter(null)} />
-          <div className="relative z-10 w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="relative z-10 w-full max-w-lg bg-surface rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
@@ -679,7 +679,7 @@ export function PrintersStaffPage() {
                         onClick={() => toggleEditCat(cat)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
                           active
-                            ? 'bg-slate-900 text-white border-slate-900'
+                            ? 'bg-inverse text-white border-inverse'
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                         }`}
                       >

@@ -152,7 +152,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl flex flex-col">
+      <div className="relative z-10 w-full max-w-xl bg-surface h-full shadow-2xl flex flex-col">
         <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -177,7 +177,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Summary Box */}
-          <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4 space-y-2">
+          <div className="rounded-2xl bg-canvas-soft border border-slate-200/80 p-4 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Parsed Output Summary
@@ -190,21 +190,21 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
             <div className="text-base font-extrabold text-slate-900">{formatDentalBreakdown(protoCase)}</div>
             {protoCase.category === 'SLA_DENTAL' && (
               <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                <div className="rounded-xl bg-white border border-slate-200/70 p-2">
+                <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
                   <div className="text-[11px] text-slate-500">Lower Trays</div>
                   <div className="text-sm font-bold text-slate-900">{protoCase.lower_trays}</div>
                   {protoCase.lower_range && (
                     <div className="text-[11px] text-slate-500 truncate">{protoCase.lower_range}</div>
                   )}
                 </div>
-                <div className="rounded-xl bg-white border border-slate-200/70 p-2">
+                <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
                   <div className="text-[11px] text-slate-500">Upper Trays</div>
                   <div className="text-sm font-bold text-slate-900">{protoCase.upper_trays}</div>
                   {protoCase.upper_range && (
                     <div className="text-[11px] text-slate-500 truncate">{protoCase.upper_range}</div>
                   )}
                 </div>
-                <div className="rounded-xl bg-white border border-slate-200/70 p-2">
+                <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
                   <div className="text-[11px] text-slate-500">Template (T)</div>
                   <div className="text-sm font-bold text-sky-700">
                     {protoCase.template_count > 0 ? `${protoCase.template_count}T` : '0'}

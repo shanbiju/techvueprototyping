@@ -101,7 +101,7 @@ export function TasksPage() {
               type="button"
               onClick={() => setStatusFilter(f)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize ${
-                statusFilter === f ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                statusFilter === f ? 'bg-inverse text-white' : 'bg-surface border border-slate-200 text-slate-600'
               }`}
             >
               {f === 'active' ? 'Open Tasks' : f === 'done' ? 'Completed' : 'All'}

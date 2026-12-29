@@ -1,6 +1,18 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@theme {
+  --color-surface: #ffffff;
+  --color-canvas: #f4f6fa;
+  --color-canvas-soft: #f8fafc;
+  --color-ink: #040a2b;
+  --color-link: #0047b3;
+  --color-navy: #040a2b;
+  --color-inverse: #0f172a;
+  --color-inverse-hover: #1e293b;
+  --color-active: #155dfc;
+}
+
 @layer base {
   html {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;

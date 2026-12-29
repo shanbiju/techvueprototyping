@@ -37,6 +37,20 @@ describe('caseParser', () => {
     });
   });
 
+  it('counts an extra piece of a tray but not copies of it', () => {
+    const files = (names: string[]) =>
+      buildCasesFromFileList('G:\\Work', names.map((n) => ({
+        relativePath: `Dental/Nikhil/29-12-2026/Seetha/${n}`, sizeBytes: 1, modifiedAt: '2026-12-29T10:00:00Z',
+      })))[0];
+    expect(files(['Upper 12.stl', 'Upper 13.stl', 'Upper 13 1.stl'])).toMatchObject({
+      upper_trays: 3, upper_range: '12-13', total_units: 3, tray_summary: 'U: 12-13 (3) = 3',
+    });
+    // Same tray again in a subfolder, as a Windows copy, or as a processed export
+    expect(files(['Upper 13.stl', 'print/Upper 13.stl', 'Upper 13 - Copy.stl', 'Upper 13.stl_A.stl']).total_units).toBe(1);
+    // Deleting the extra piece brings the count back down
+    expect(files(['Upper 12.stl', 'Upper 13.stl']).total_units).toBe(2);
+  });
+
   it('parses all four real folder structures accurately and skips zip double counting', () => {
     const entries = [
       // Dental patient folder with Lower 1..3, Upper 1..2, plus zip bundle

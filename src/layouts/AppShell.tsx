@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AndroidAppButton } from '@/components/AndroidAppLink';
+import { ThemeButton, ThemePicker } from '@/components/ThemeSwitch';
 import { CONNECTION_META, useConnection } from '@/hooks/useConnection';
 import { usePrinterAlerts } from '@/hooks/usePrinterAlerts';
 
@@ -83,7 +84,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                    isActive ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    isActive ? 'bg-active text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`
                 }
               >
@@ -120,18 +121,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F4F6FA] text-slate-900">
+    <div className="min-h-dvh flex flex-col bg-canvas text-slate-900">
       {isLocalPreview && (
-        <div className="bg-slate-900 text-emerald-300 text-xs px-4 py-1.5 text-center">
+        <div className="bg-inverse text-emerald-300 text-xs px-4 py-1.5 text-center">
           Local Preview Mode — Configure <code className="text-white">.env</code> with Supabase credentials.
         </div>
       )}
 
       <div className="flex-1 flex min-w-0">
         {/* Clean Light White Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-white border-r border-slate-200/80 shrink-0">
+        <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-surface border-r border-slate-200/80 shrink-0">
           <div className="h-18 px-5 flex items-center gap-3 border-b border-slate-100">
-            <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#fff] border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0">
               <img src="/branding/techvue-logo-192.png" alt="TechVue" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
@@ -147,9 +148,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="p-4 border-t border-slate-100 space-y-3">
-            <div className="rounded-2xl bg-[#F4F6FA] p-3 flex items-center justify-between gap-2">
+            <div className="rounded-2xl bg-canvas p-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-inverse text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="min-w-0">
@@ -163,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => signOut()}
                 title="Sign out"
-                className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-white transition-colors"
+                className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-surface transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -174,14 +175,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Mobile Welcome Header matching reference mockup + Desktop Search Header */}
-          <header className="bg-[#F4F6FA]/95 backdrop-blur-md px-4 sm:px-6 pt-4 pb-2 sticky top-0 z-30">
+          <header className="bg-canvas/95 backdrop-blur-md px-4 sm:px-6 pt-4 pb-2 sticky top-0 z-30">
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
               {/* Mobile Greeting */}
               <div className="flex items-center gap-3 lg:hidden">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="p-2 rounded-xl bg-white shadow-sm border border-slate-200/60 text-slate-700"
+                  className="p-2 rounded-xl bg-surface shadow-sm border border-slate-200/60 text-slate-700"
                   aria-label="Open menu"
                 >
                   <Menu className="w-5 h-5" />
@@ -207,23 +208,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search doctor, patient, customer, STL case..."
-                    className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200/80 shadow-sm focus:border-[#4B8DF8] rounded-2xl outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-2 text-sm bg-surface border border-slate-200/80 shadow-sm focus:border-[#4B8DF8] rounded-2xl outline-none transition-all"
                   />
                 </form>
               </div>
 
               <div className="flex items-center gap-2.5">
+                <div className="hidden sm:block">
+                  <ThemeButton />
+                </div>
                 <NavLink
                   to="/sync"
                   title={CONNECTION_META[state].detail}
-                  className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-2xl bg-white text-slate-700 border border-slate-200/80 shadow-sm hover:bg-slate-50 whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-2xl bg-surface text-slate-700 border border-slate-200/80 shadow-sm hover:bg-slate-50 whitespace-nowrap"
                 >
                   <span className={`w-2 h-2 rounded-full ${CONNECTION_META[state].dot}`} />
                   <span>{CONNECTION_META[state].label}</span>
                 </NavLink>
                 <NavLink
                   to="/profile"
-                  className="w-10 h-10 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shadow-sm ring-2 ring-white"
+                  className="w-10 h-10 rounded-full bg-inverse text-white text-xs font-bold flex items-center justify-center shadow-sm ring-2 ring-surface"
                   title="Profile"
                 >
                   {initials}
@@ -240,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search all cases"
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200/80 rounded-2xl outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-surface border border-slate-200/80 rounded-2xl outline-none focus:border-blue-500"
             />
           </form>
 
@@ -254,10 +258,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative w-72 max-w-[82vw] bg-white text-slate-900 flex flex-col z-10 h-full shadow-2xl">
+          <div className="relative w-72 max-w-[82vw] bg-surface text-slate-900 flex flex-col z-10 h-full shadow-2xl">
             <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 p-1">
+                <div className="w-9 h-9 rounded-xl bg-[#fff] border border-slate-200 p-1">
                   <img src="/branding/techvue-logo-192.png" alt="TechVue" className="w-full h-full object-contain" />
                 </div>
                 <span className="font-bold text-sm">TechVue Prototyping</span>
@@ -268,6 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <nav aria-label="Main" className="flex-1 p-3 space-y-5 overflow-y-auto">
               <NavLinks onNavigate={() => setMobileMenuOpen(false)} />
+              <ThemePicker />
               <AndroidAppButton />
             </nav>
             <div className="p-4 border-t border-slate-100 flex items-center justify-between">
@@ -288,7 +293,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Clean White Mobile Bottom Navigation Bar matching reference */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(17,24,39,0.06)] z-30 pb-safe">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-surface/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(17,24,39,0.06)] z-30 pb-safe">
         <div className="grid grid-cols-5 h-16">
           {MOBILE_NAV.map((item) => {
             const Icon = item.icon;
