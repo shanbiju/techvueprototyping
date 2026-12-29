@@ -149,7 +149,7 @@ export function PrintersStaffPage() {
           {printers.map((p, idx) => {
             const st = (p.live_status || 'OFFLINE').toUpperCase();
             const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
-            const isDone = ['FINISH', 'FINISHED', 'COMPLETED'].includes(st);
+            const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
             const isOff = st === 'OFFLINE';
             const accent = CARD_ACCENTS[idx % CARD_ACCENTS.length];
             const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;

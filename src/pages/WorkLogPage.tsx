@@ -240,7 +240,7 @@ export function WorkLogPage() {
               const style = PRINTER_TILE_STYLES[idx % PRINTER_TILE_STYLES.length];
               const st = (p.live_status || 'OFFLINE').toUpperCase();
               const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
-              const isDone = ['FINISH', 'FINISHED', 'COMPLETED'].includes(st);
+              const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
               const isOff = st === 'OFFLINE';
               const pct = isOff ? 0 : Math.min(100, Math.max(0, p.progress_pct ?? (isDone ? 100 : 0)));
               const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;

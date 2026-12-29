@@ -32,7 +32,7 @@ const SDCP_WS_PORT = 3030;
 const FORMLABS_MODE = "local";                 // "local" or "web"
 const PREFORM_SERVER_PATH = "C:\\mochi\\PreFormServer\\PreFormServer.exe";
 const PREFORM_PORT = 44388;
-const FORMLABS_PRINTER_IP = "192.168.1.40";    // Form 4B IP - used to connect directly
+let FORMLABS_PRINTER_IP = "192.168.1.54";      // Form 4B IP - auto-refreshed via mDNS
 // Formlabs Dashboard login - lets PreFormServer see printers registered to your
 // account (needed on PCs where local network discovery is blocked). Same email/
 // password you use for the Formlabs Dashboard / Phrozen... er, Formlabs GO app.
@@ -502,8 +502,59 @@ function extractFL(p) {
   if (p.tank_material_code) info.tank = resinName(p.tank_material_code);
   return info;
 }
+async function discoverFormlabsMdns() {
+  return new Promise((resolve) => {
+    try {
+      const dgram = require("dgram");
+      const sock = dgram.createSocket({ type: "udp4", reuseAddr: true });
+      let foundIp = null;
+      sock.on("message", (msg, rinfo) => {
+        const str = msg.toString("utf8").replace(/[^\x20-\x7E]+/g, " ").toLowerCase();
+        if (str.includes("formlabs") && str.includes("goofyphoenix")) {
+          foundIp = rinfo.address;
+        }
+      });
+      sock.on("error", () => { try { sock.close(); } catch {} resolve(null); });
+      sock.bind(5353, () => {
+        try { sock.addMembership("224.0.0.251"); } catch {}
+        const q = Buffer.from(
+          "000000000001000000000000" +
+          "11" + Buffer.from("_formlabs_formule").toString("hex") +
+          "04" + Buffer.from("_tcp").toString("hex") +
+          "05" + Buffer.from("local").toString("hex") +
+          "00000c0001",
+          "hex"
+        );
+        try { sock.send(q, 0, q.length, 5353, "224.0.0.251"); } catch {}
+      });
+      setTimeout(() => { try { sock.close(); } catch {} resolve(foundIp); }, 1800);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function checkTcpPort(ip, port, timeoutMs = 1000) {
+  return new Promise((resolve) => {
+    const net = require("net");
+    const s = new net.Socket();
+    let done = false;
+    const end = (ok) => { if (!done) { done = true; try { s.destroy(); } catch {} resolve(ok); } };
+    s.setTimeout(timeoutMs);
+    s.once("connect", () => end(true));
+    s.once("timeout", () => end(false));
+    s.once("error", () => end(false));
+    s.connect(port, ip);
+  });
+}
+
 let flLoggedIn = false;
 async function formlabsLocalPoll() {
+  const discoveredIp = await discoverFormlabsMdns();
+  if (discoveredIp && discoveredIp !== FORMLABS_PRINTER_IP) {
+    console.log(`[Formlabs] mDNS updated IP ${FORMLABS_PRINTER_IP} -> ${discoveredIp}`);
+    FORMLABS_PRINTER_IP = discoveredIp;
+  }
   const base = `http://127.0.0.1:${PREFORM_PORT}`;
   // Log into Formlabs account once - makes Dashboard-registered printers visible
   // on PCs where local network discovery is blocked (per Formlabs Local API docs).
@@ -558,6 +609,18 @@ async function formlabsLocalPoll() {
         (d.id||d.product_name||"?") + "@" + (d.ip_address||"?")).join(", ") || "none");
       info = { st: "not found (" + list.length + " real)" };
     } catch { /* server not up yet */ }
+  }
+  if (!info && !anyResponse) {
+    const port35Alive = FORMLABS_PRINTER_IP ? await checkTcpPort(FORMLABS_PRINTER_IP, 35, 1000) : false;
+    if (FORMLABS_CLIENT_ID && !FORMLABS_CLIENT_ID.startsWith("PASTE") &&
+        FORMLABS_CLIENT_SECRET && !FORMLABS_CLIENT_SECRET.startsWith("PASTE")) {
+      await formlabsPoll();
+      return;
+    }
+    state.F4 = port35Alive
+      ? { st: "ONLINE", job: `LAN ${FORMLABS_PRINTER_IP} (needs PreFormServer)` }
+      : { st: "PreFormServer off" };
+    return;
   }
   state.F4 = info || { st: anyResponse ? "no printers found" : "PreFormServer off" };
 }

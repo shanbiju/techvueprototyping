@@ -4,11 +4,17 @@
  * (Bambu) and UDP M99999 MainboardID (Phrozen), and exposes normalized live printer snapshots.
  */
 
-import { execSync } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import dgram from 'node:dgram';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
 import tls from 'node:tls';
+import { fileURLToPath } from 'node:url';
 import mqtt from 'mqtt';
 import WebSocket from 'ws';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const BAMBU_PRINTERS = [
   { name: 'H2D', ip: '192.168.1.33', serial: '0948BB560301768', access_code: '2b9ae770', model: 'Bambu Lab H2D' },
@@ -23,7 +29,7 @@ const PHROZENS = [
 
 const FORMLABS = {
   name: 'F4',
-  ip: '192.168.1.40',
+  ip: '192.168.1.54',
   serial: 'Form4-GoofyPhoenix',
   model: 'Formlabs Form 4B',
   preformPort: 44388,
@@ -341,32 +347,193 @@ function discoverPhrozen() {
   } catch {}
 }
 
+function checkTcpPort(ip, port, timeoutMs = 1000) {
+  return new Promise((resolve) => {
+    const s = new net.Socket();
+    let done = false;
+    const end = (ok) => {
+      if (!done) {
+        done = true;
+        try { s.destroy(); } catch {}
+        resolve(ok);
+      }
+    };
+    s.setTimeout(timeoutMs);
+    s.once('connect', () => end(true));
+    s.once('timeout', () => end(false));
+    s.once('error', () => end(false));
+    s.connect(port, ip);
+  });
+}
+
+function discoverFormlabsMdns() {
+  return new Promise((resolve) => {
+    try {
+      const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
+      let foundIp = null;
+      sock.on('message', (msg, rinfo) => {
+        const str = msg.toString('utf8').replace(/[^\x20-\x7E]+/g, ' ').toLowerCase();
+        if (str.includes('formlabs') && str.includes('goofyphoenix')) {
+          foundIp = rinfo.address;
+        }
+      });
+      sock.on('error', () => { try { sock.close(); } catch {} resolve(null); });
+      sock.bind(5353, () => {
+        try { sock.addMembership('224.0.0.251'); } catch {}
+        const q = Buffer.from(
+          '000000000001000000000000' +
+          '11' + Buffer.from('_formlabs_formule').toString('hex') +
+          '04' + Buffer.from('_tcp').toString('hex') +
+          '05' + Buffer.from('local').toString('hex') +
+          '00000c0001',
+          'hex',
+        );
+        try { sock.send(q, 0, q.length, 5353, '224.0.0.251'); } catch {}
+      });
+      setTimeout(() => { try { sock.close(); } catch {} resolve(foundIp); }, 1800);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+let preformSpawned = false;
+function maybeStartPreFormServer() {
+  if (preformSpawned) return;
+  const candidates = [
+    process.env.PREFORM_SERVER_PATH,
+    'C:\\mochi\\PreFormServer\\PreFormServer.exe',
+    path.resolve(__dirname, '../techvue-mochi-complete/PreFormServer/PreFormServer.exe'),
+  ].filter(Boolean);
+  for (const exe of candidates) {
+    if (fs.existsSync(exe)) {
+      try {
+        preformSpawned = true;
+        spawn(exe, ['--port', String(FORMLABS.preformPort)], {
+          stdio: 'ignore',
+          cwd: path.dirname(exe),
+          detached: true,
+        }).unref();
+        break;
+      } catch {}
+    }
+  }
+}
+
+let flWebToken = null;
+let flWebExpiry = 0;
+
+async function pollFormlabsCloud(cur) {
+  const cid = process.env.FORMLABS_CLIENT_ID;
+  const csec = process.env.FORMLABS_CLIENT_SECRET;
+  if (!cid || !csec) return false;
+  try {
+    if (!flWebToken || Date.now() >= flWebExpiry - 60_000) {
+      const tr = await fetch('https://api.formlabs.com/developer/v1/o/token/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'client_credentials',
+          client_id: cid,
+          client_secret: csec,
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!tr.ok) return false;
+      const td = await tr.json();
+      flWebToken = td.access_token;
+      flWebExpiry = Date.now() + (td.expires_in || 3600) * 1000;
+    }
+
+    const r = await fetch('https://api.formlabs.com/developer/v1/printers/', {
+      headers: { Authorization: `bearer ${flWebToken}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (r.status === 401) { flWebToken = null; return false; }
+    if (!r.ok) return false;
+    const json = await r.json();
+    const list = Array.isArray(json) ? json : json.results || json.printers || [];
+    const target = list.find((d) => JSON.stringify(d).toLowerCase().includes('goofy')) || list[0];
+    if (!target) return false;
+    const ps = target.printer_status || {};
+    cur.live_status = String(ps.status || 'IDLE').toUpperCase();
+    const run = ps.current_print_run || target.current_print_run || {};
+    cur.current_job = cleanJobName(run.name) || 'Ready';
+    cur.resin_or_material = run.material_name || run.material || null;
+    let prog = run.progress ?? run.percent_complete;
+    if (prog !== undefined && prog !== null) {
+      prog = parseFloat(prog);
+      if (prog <= 1.001) prog *= 100;
+      cur.progress_pct = Math.round(prog);
+    } else {
+      cur.progress_pct = null;
+    }
+    const ms = run.estimated_time_remaining_ms || run.print_time_remaining_ms;
+    cur.remaining_minutes = typeof ms === 'number' && ms > 0 ? Math.floor(ms / 60000) : null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function pollFormlabsLocal() {
   const cur = printerState.get(FORMLABS.name);
+  const discoveredIp = await discoverFormlabsMdns();
+  if (discoveredIp) {
+    FORMLABS.ip = discoveredIp;
+    cur.ip_address = discoveredIp;
+  }
+
+  maybeStartPreFormServer();
+
   const base = `http://127.0.0.1:${FORMLABS.preformPort}`;
   try {
+    await fetch(`${base}/discover-devices/`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ip_address: FORMLABS.ip, timeout_seconds: 5 }),
+      signal: AbortSignal.timeout(5500),
+    }).catch(() => {});
+
     const r = await fetch(`${base}/devices/`, { signal: AbortSignal.timeout(2500) });
     if (!r.ok) throw new Error('not ok');
     const json = await r.json();
     const list = (Array.isArray(json) ? json : json.devices || json.printers || json.results || [])
       .filter((d) => String(d?.connection_type || '').toUpperCase() !== 'VIRTUAL');
     const target = list.find((d) => JSON.stringify(d).toLowerCase().includes('goofy')) || list[0];
-    if (!target) {
-      cur.live_status = 'OFFLINE';
+    if (target) {
+      cur.live_status = String(target.status || 'IDLE').toUpperCase();
+      cur.ip_address = target.ip_address || FORMLABS.ip;
+      if (typeof target.estimated_print_time_remaining_ms === 'number' && target.estimated_print_time_remaining_ms > 0) {
+        cur.remaining_minutes = Math.floor(target.estimated_print_time_remaining_ms / 60000);
+      } else {
+        cur.remaining_minutes = null;
+      }
+      cur.current_job = cleanJobName(target.current_print_run?.name || target.print_run_name) || 'Ready';
+      if (target.tank_material_code) cur.resin_or_material = String(target.tank_material_code);
       return;
     }
-    cur.live_status = String(target.status || 'IDLE').toUpperCase();
-    cur.ip_address = target.ip_address || FORMLABS.ip;
-    if (typeof target.estimated_print_time_remaining_ms === 'number' && target.estimated_print_time_remaining_ms > 0) {
-      cur.remaining_minutes = Math.floor(target.estimated_print_time_remaining_ms / 60000);
-    } else {
-      cur.remaining_minutes = null;
-    }
-    cur.current_job = cleanJobName(target.current_print_run?.name || target.print_run_name);
-    if (target.tank_material_code) cur.resin_or_material = String(target.tank_material_code);
   } catch {
     // PreFormServer.exe not running locally
+  }
+
+  // Fallback 1: Formlabs Dashboard Web API (if configured in .env)
+  if (await pollFormlabsCloud(cur)) {
+    return;
+  }
+
+  // Fallback 2: Verify LAN reachability on Form 4 dedicated TCP port 35
+  const port35Alive = await checkTcpPort(FORMLABS.ip, 35, 1000);
+  if (port35Alive) {
+    cur.live_status = 'ONLINE';
+    cur.progress_pct = null;
+    cur.remaining_minutes = null;
+    cur.current_job = `LAN ${FORMLABS.ip} · Add PreFormServer/API key for live job`;
+  } else {
     cur.live_status = 'OFFLINE';
+    cur.progress_pct = null;
+    cur.remaining_minutes = null;
+    cur.current_job = null;
   }
 }
 
