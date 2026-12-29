@@ -1,0 +1,25 @@
+{
+  "name": "TechVue Prototyping",
+  "short_name": "Prototyping",
+  "description": "TechVue daily 3D printing work log across FDM, Normal SLA, Dental trays, and Jewellery.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#040A2B",
+  "icons": [
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

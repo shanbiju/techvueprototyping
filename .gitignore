@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+sync-agent/.env
+sync-agent/sync-state.json
+sync-agent/sync-agent.log
+*.local

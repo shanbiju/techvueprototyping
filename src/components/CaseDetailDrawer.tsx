@@ -1,0 +1,361 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileBox,
+  FolderOpen,
+  History,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { protoService } from '@/services/protoService';
+import { CATEGORY_META, type CaseStatus, type ProtoCase } from '@/types/domain';
+import { formatDisplayDate, formatFileSize, formatIstDateTime } from '@/utils/dates';
+import { formatDentalBreakdown } from '@/utils/export';
+
+interface Props {
+  protoCase: ProtoCase | null;
+  onClose: () => void;
+}
+
+export function CaseDetailDrawer({ protoCase, onClose }: Props) {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  const [printer, setPrinter] = useState(protoCase?.printer_name ?? '');
+  const [material, setMaterial] = useState(protoCase?.material_name ?? '');
+  const [status, setStatus] = useState<CaseStatus>(protoCase?.status ?? 'logged');
+  const [noteText, setNoteText] = useState('');
+  const [reprintAdd, setReprintAdd] = useState(1);
+  const [saving, setSaving] = useState(false);
+
+  const { data: files = [], isLoading: loadingFiles } = useQuery({
+    queryKey: ['caseFiles', protoCase?.id],
+    queryFn: () => (protoCase ? protoService.listCaseFiles(protoCase.id) : Promise.resolve([])),
+    enabled: Boolean(protoCase),
+  });
+
+  const { data: notes = [] } = useQuery({
+    queryKey: ['caseNotes', protoCase?.id],
+    queryFn: () => (protoCase ? protoService.listCaseNotes(protoCase.id) : Promise.resolve([])),
+    enabled: Boolean(protoCase),
+  });
+
+  const { data: printers = [] } = useQuery({
+    queryKey: ['printers'],
+    queryFn: () => protoService.listPrinters(),
+  });
+
+  if (!protoCase) return null;
+
+  const meta = CATEGORY_META[protoCase.category];
+
+  const handleSaveChanges = async () => {
+    setSaving(true);
+    try {
+      await protoService.updateCase(
+        protoCase.id,
+        {
+          printer_name: printer || null,
+          material_name: material || null,
+          status,
+          notes: noteText.trim() || protoCase.notes,
+        },
+        profile,
+        noteText.trim()
+          ? { event_type: 'note', message: noteText.trim() }
+          : undefined,
+      );
+      setNoteText('');
+      await queryClient.invalidateQueries({ queryKey: ['cases'] });
+      await queryClient.invalidateQueries({ queryKey: ['caseNotes', protoCase.id] });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogReprint = async () => {
+    setSaving(true);
+    try {
+      const nextCount = (protoCase.reprint_count ?? 0) + reprintAdd;
+      await protoService.updateCase(
+        protoCase.id,
+        {
+          reprint_count: nextCount,
+          status: 'reprint',
+        },
+        profile,
+        {
+          event_type: 'reprint',
+          reprint_units: reprintAdd,
+          message: noteText.trim() || `Logged ${reprintAdd} reprint unit(s)`,
+        },
+      );
+      setStatus('reprint');
+      setNoteText('');
+      await queryClient.invalidateQueries({ queryKey: ['cases'] });
+      await queryClient.invalidateQueries({ queryKey: ['caseNotes', protoCase.id] });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Delete case ${protoCase.case_name} (${protoCase.case_code})?`)) return;
+    setSaving(true);
+    try {
+      await protoService.deleteCase(protoCase.id);
+      await queryClient.invalidateQueries({ queryKey: ['cases'] });
+      onClose();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div className="fixed inset-0 bg-slate-950/40" onClick={onClose} />
+      <div className="relative z-10 w-full max-w-xl bg-white h-full shadow-2xl flex flex-col">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${meta.badgeClass}`}>
+                {meta.shortLabel}
+              </span>
+              <span className="text-xs font-mono text-slate-500">{protoCase.case_code}</span>
+              <span className="text-xs text-slate-500">· {formatDisplayDate(protoCase.case_date)}</span>
+            </div>
+            <h2 className="text-lg font-bold text-[#040A2B] mt-1 truncate">
+              {protoCase.client_name} — {protoCase.case_name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {/* Summary Box */}
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Parsed Output Summary
+              </span>
+              <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Auto-Logged
+              </span>
+            </div>
+            <div className="text-base font-bold text-[#040A2B]">{formatDentalBreakdown(protoCase)}</div>
+            {protoCase.category === 'SLA_DENTAL' && (
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                <div className="rounded-lg bg-white border border-slate-200 p-2">
+                  <div className="text-[11px] text-slate-500">Lower Trays</div>
+                  <div className="text-sm font-bold text-slate-900">{protoCase.lower_trays}</div>
+                  {protoCase.lower_range && (
+                    <div className="text-[11px] text-slate-500 truncate">{protoCase.lower_range}</div>
+                  )}
+                </div>
+                <div className="rounded-lg bg-white border border-slate-200 p-2">
+                  <div className="text-[11px] text-slate-500">Upper Trays</div>
+                  <div className="text-sm font-bold text-slate-900">{protoCase.upper_trays}</div>
+                  {protoCase.upper_range && (
+                    <div className="text-[11px] text-slate-500 truncate">{protoCase.upper_range}</div>
+                  )}
+                </div>
+                <div className="rounded-lg bg-white border border-slate-200 p-2">
+                  <div className="text-[11px] text-slate-500">Template (T)</div>
+                  <div className="text-sm font-bold text-sky-700">
+                    {protoCase.template_count > 0 ? `${protoCase.template_count}T` : '0'}
+                  </div>
+                </div>
+              </div>
+            )}
+            <div className="text-xs text-slate-500 flex items-center gap-1.5 pt-1 break-all">
+              <FolderOpen className="w-3.5 h-3.5 shrink-0" />
+              <span>{protoCase.folder_path}</span>
+            </div>
+          </div>
+
+          {/* Printer / Material / Status / Notes */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Printer</label>
+                <select
+                  value={printer}
+                  onChange={(e) => setPrinter(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                >
+                  <option value="">Select printer...</option>
+                  {printers.map((p) => (
+                    <option key={p.id} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Material / Resin</label>
+                <input
+                  type="text"
+                  value={material}
+                  onChange={(e) => setMaterial(e.target.value)}
+                  placeholder="e.g. Dental Model, Castable Wax, PLA+"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Case Status</label>
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as CaseStatus)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"
+                >
+                  <option value="logged">Logged (Done)</option>
+                  <option value="printing">In Printing</option>
+                  <option value="reprint">Reprint</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Quick Reprint Log (Current: {protoCase.reprint_count})
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={reprintAdd}
+                    onChange={(e) => setReprintAdd(Math.max(1, Number(e.target.value) || 1))}
+                    className="w-20 px-2.5 py-2 text-sm border border-slate-300 rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleLogReprint}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Add Reprint
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Remarks / Failure Note</label>
+              <textarea
+                rows={2}
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder={protoCase.notes || 'Optional note (e.g. tray 4 failed support, reprinted)...'}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSaveChanges}
+                className="tv-btn-primary px-4 py-2 rounded-xl text-sm font-semibold"
+              >
+                {saving ? 'Saving...' : 'Save Updates'}
+              </button>
+              {profile?.role === 'ADMIN' && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleDelete}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Case
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Detected Files */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <FileBox className="w-3.5 h-3.5" />
+                Files inside Folder ({files.length || protoCase.file_count})
+              </h3>
+            </div>
+            {loadingFiles ? (
+              <div className="text-xs text-slate-500 py-3">Loading file breakdown...</div>
+            ) : files.length === 0 ? (
+              <div className="text-xs text-slate-500 rounded-xl bg-slate-50 p-3 border border-slate-200">
+                File-level rows appear automatically once synced from the folder watcher or browser folder import.
+              </div>
+            ) : (
+              <div className="max-h-60 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                {files.map((f) => (
+                  <div key={f.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-medium text-slate-800 truncate">{f.file_name}</div>
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                        <span>{f.file_ext.toUpperCase()}</span>
+                        <span>{formatFileSize(f.file_size_bytes)}</span>
+                        {f.arch !== 'none' && <span className="capitalize">{f.arch}</span>}
+                        {f.tray_number !== null && <span>#{f.tray_number}</span>}
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                        f.part_kind === 'template'
+                          ? 'bg-sky-100 text-sky-800'
+                          : f.part_kind === 'archive'
+                            ? 'bg-slate-100 text-slate-500'
+                            : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {f.part_kind === 'template' ? 'T' : f.part_kind}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Note History */}
+          {notes.length > 0 && (
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-2">
+                <History className="w-3.5 h-3.5" />
+                Case Activity Notes
+              </h3>
+              <div className="space-y-2">
+                {notes.map((n) => (
+                  <div key={n.id} className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span className="font-semibold text-slate-700">{n.author_name || 'Staff'}</span>
+                      <span>{formatIstDateTime(n.created_at)}</span>
+                    </div>
+                    <div className="text-slate-800 mt-0.5 flex items-center gap-1.5">
+                      {n.event_type === 'reprint' && <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                      <span>{n.message}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
