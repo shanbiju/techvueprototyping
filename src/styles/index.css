@@ -24,33 +24,33 @@
 }
 
 .tv-btn-primary {
-  background-color: var(--tv-navy-950);
+  background-color: #111827;
   color: #ffffff;
   transition: background-color 150ms ease, transform 100ms ease;
 }
 .tv-btn-primary:hover:not(:disabled) {
-  background-color: var(--tv-navy-800);
+  background-color: #1f2937;
 }
 .tv-btn-primary:active:not(:disabled) {
-  transform: scale(0.99);
+  transform: scale(0.98);
 }
 
 .tv-btn-emerald {
-  background-color: var(--tv-emerald-600);
+  background-color: #65c449;
   color: #ffffff;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, transform 100ms ease;
 }
 .tv-btn-emerald:hover:not(:disabled) {
-  background-color: var(--tv-emerald-700);
+  background-color: #4fad34;
 }
 
 .tv-btn-cobalt {
-  background-color: var(--tv-cobalt-600);
+  background-color: #4b8df8;
   color: #ffffff;
   transition: background-color 150ms ease;
 }
 .tv-btn-cobalt:hover:not(:disabled) {
-  background-color: var(--tv-cobalt-700);
+  background-color: #3474df;
 }
 
 .pb-safe {

@@ -679,6 +679,8 @@ export const protoService = {
     technology: 'FDM' | 'SLA';
     default_category: ProtoCategory | null;
     model: string;
+    ip_address?: string;
+    serial_or_id?: string;
   }): Promise<ProtoPrinter> {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase
@@ -688,6 +690,8 @@ export const protoService = {
           technology: input.technology,
           default_category: input.default_category,
           model: input.model.trim() || null,
+          ip_address: input.ip_address?.trim() || null,
+          serial_or_id: input.serial_or_id?.trim() || null,
         })
         .select()
         .single();
@@ -701,12 +705,26 @@ export const protoService = {
       technology: input.technology,
       default_category: input.default_category,
       model: input.model.trim() || null,
+      ip_address: input.ip_address?.trim() || null,
+      serial_or_id: input.serial_or_id?.trim() || null,
+      live_status: 'OFFLINE',
       is_active: true,
       created_at: new Date().toISOString(),
     };
     db.printers.push(row);
     writeLocalDb(db);
     return row;
+  },
+
+  async deletePrinter(printerId: string): Promise<void> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('proto_printers').delete().eq('id', printerId);
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const db = readLocalDb();
+    db.printers = db.printers.filter((p) => p.id !== printerId);
+    writeLocalDb(db);
   },
 
   async listSyncDevices(): Promise<ProtoSyncDevice[]> {
@@ -789,6 +807,17 @@ export const protoService = {
     const db = readLocalDb();
     const u = db.profiles.find((p) => p.id === userId);
     if (u) u.is_active = isActive;
+    writeLocalDb(db);
+  },
+
+  async deleteProtoUser(userId: string): Promise<void> {
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('proto_profiles').delete().eq('id', userId);
+      if (error) throw new Error(error.message);
+      return;
+    }
+    const db = readLocalDb();
+    db.profiles = db.profiles.filter((p) => p.id !== userId);
     writeLocalDb(db);
   },
 };

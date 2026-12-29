@@ -50,14 +50,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileBottomNav = useMemo(
     () => [
-      { to: '/', label: 'Work Log', icon: ClipboardList },
+      { to: '/', label: 'Home', icon: ClipboardList },
       { to: '/dental', label: 'Dental', icon: Smile },
-      { to: '/jewellery', label: 'Jewel', icon: Gem },
-      { to: '/summary', label: 'Summary', icon: BarChart3 },
-      { to: '/sync', label: 'Sync', icon: FolderSync },
+      { to: '/team', label: 'Printers', icon: Cpu },
+      { to: '/summary', label: 'Reports', icon: BarChart3 },
+      { to: '/profile', label: 'Profile', icon: UserCircle },
     ],
     [],
   );
+
+  const initials = useMemo(() => {
+    const parts = (profile?.full_name || 'TV').trim().split(/\s+/);
+    return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'TV';
+  }, [profile?.full_name]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,24 +73,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[var(--tv-surface-canvas)] text-[var(--tv-text-primary)]">
+    <div className="min-h-dvh flex flex-col bg-[#F4F6FA] text-slate-900">
       {isLocalPreview && (
-        <div className="bg-[#040A2B] text-emerald-300 text-xs px-4 py-1.5 text-center border-b border-white/10">
-          Local Preview Mode — Configure <code className="text-white">.env</code> with Supabase credentials for shared production persistence.
+        <div className="bg-slate-900 text-emerald-300 text-xs px-4 py-1.5 text-center">
+          Local Preview Mode — Configure <code className="text-white">.env</code> with Supabase credentials.
         </div>
       )}
 
       <div className="flex-1 flex min-w-0">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#040A2B] text-white shrink-0">
-          <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10">
-            <div className="w-9 h-9 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+        {/* Clean Light White Desktop Sidebar */}
+        <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-white border-r border-slate-200/80 shrink-0">
+          <div className="h-18 px-5 flex items-center gap-3 border-b border-slate-100">
+            <div className="w-10 h-10 rounded-2xl bg-slate-50 border border-slate-200/70 p-1.5 flex items-center justify-center shrink-0">
               <img src="/branding/techvue-logo.png" alt="TechVue" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-sm tracking-tight truncate">TechVue Prototyping</div>
-              <div className="text-[11px] text-emerald-400 font-medium">
-                {profile?.role === 'ADMIN' ? 'Admin Portal' : '3D Production Log'}
+              <div className="font-bold text-sm tracking-tight text-slate-900 truncate">TechVue</div>
+              <div className="text-[11px] font-semibold text-[#65C449]">
+                Prototyping Suite
               </div>
             </div>
           </div>
@@ -99,10 +104,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   to={item.to}
                   end={item.to === '/'}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all ${
                       isActive
-                        ? 'bg-[#009A3E] text-white shadow-sm'
-                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#4B8DF8] text-white shadow-sm shadow-blue-500/20'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                     }`
                   }
                 >
@@ -113,23 +118,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="p-4 border-t border-white/10 space-y-3">
-            <div className="flex items-center gap-2 text-xs text-slate-300">
-              <Cpu className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate">Auto Folder Sync Ready</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">{profile?.full_name}</div>
-                <div className="text-[11px] text-slate-400 truncate">
-                  {profile?.staff_code} · {profile?.role}
+          <div className="p-4 border-t border-slate-100 space-y-3">
+            <div className="rounded-2xl bg-[#F4F6FA] p-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 truncate">{profile?.full_name}</div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {profile?.staff_code} · {profile?.role}
+                  </div>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => signOut()}
                 title="Sign out"
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-white transition-colors"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -137,51 +143,73 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {/* Main Area */}
+        {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
-            <div className="flex items-center gap-3 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="p-2 -ml-2 rounded-lg text-slate-700 hover:bg-slate-100"
-                aria-label="Open menu"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-              <div className="flex items-center gap-2">
-                <img src="/branding/techvue-logo.png" alt="TechVue" className="w-7 h-7 object-contain" />
-                <span className="font-bold text-sm text-[#040A2B]">TechVue Prototyping</span>
+          {/* Mobile Welcome Header matching reference mockup + Desktop Search Header */}
+          <header className="bg-[#F4F6FA]/95 backdrop-blur-md px-4 sm:px-6 pt-4 pb-2 sticky top-0 z-30">
+            <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+              {/* Mobile Greeting */}
+              <div className="flex items-center gap-3 lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="p-2 rounded-xl bg-white shadow-sm border border-slate-200/60 text-slate-700"
+                  aria-label="Open menu"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Welcome Back
+                  </div>
+                  <div className="text-base font-extrabold text-slate-900 leading-tight">
+                    {profile?.full_name || 'TechVue Prototyping'}
+                  </div>
+                </div>
               </div>
-            </div>
 
-            <form onSubmit={handleSearch} className="hidden sm:flex items-center flex-1 max-w-md relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search doctor, patient, customer, STL case..."
-                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-100 border border-transparent focus:border-[#0047B3] focus:bg-white rounded-xl outline-none transition-all"
-              />
-            </form>
+              {/* Desktop Greeting & Search */}
+              <div className="hidden lg:flex items-center gap-4 flex-1">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Welcome Back
+                  </div>
+                  <div className="text-base font-extrabold text-slate-900 leading-tight">
+                    {profile?.full_name}
+                  </div>
+                </div>
+                <form onSubmit={handleSearch} className="flex-1 max-w-md relative ml-4">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search doctor, patient, customer, STL case..."
+                    className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200/80 shadow-sm focus:border-[#4B8DF8] rounded-2xl outline-none transition-all"
+                  />
+                </form>
+              </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              <NavLink
-                to="/sync"
-                className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-              >
-                <FolderSync className="w-3.5 h-3.5" />
-                <span>G:\Sreehari Sync</span>
-              </NavLink>
-              <div className="hidden sm:flex flex-col items-end">
-                <span className="text-xs font-semibold text-slate-800">{profile?.full_name}</span>
-                <span className="text-[11px] text-slate-500">{profile?.staff_code}</span>
+              <div className="flex items-center gap-2.5">
+                <NavLink
+                  to="/sync"
+                  className="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-2xl bg-white text-slate-700 border border-slate-200/80 shadow-sm hover:bg-slate-50"
+                >
+                  <FolderSync className="w-3.5 h-3.5 text-[#65C449]" />
+                  <span>G:\ Sync Live</span>
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  className="w-10 h-10 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shadow-sm ring-2 ring-white"
+                  title="Profile"
+                >
+                  {initials}
+                </NavLink>
               </div>
             </div>
           </header>
 
-          <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto">
+          <main className="flex-1 px-4 sm:px-6 py-3 pb-24 lg:pb-8 max-w-7xl w-full mx-auto">
             {children}
           </main>
         </div>
@@ -190,16 +218,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/50" onClick={() => setMobileMenuOpen(false)} />
-          <div className="relative w-72 max-w-[82vw] bg-[#040A2B] text-white flex flex-col z-10 h-full">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+          <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
+          <div className="relative w-72 max-w-[82vw] bg-white text-slate-900 flex flex-col z-10 h-full shadow-2xl">
+            <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-white p-1">
+                <div className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 p-1">
                   <img src="/branding/techvue-logo.png" alt="TechVue" className="w-full h-full object-contain" />
                 </div>
                 <span className="font-bold text-sm">TechVue Prototyping</span>
               </div>
-              <button type="button" onClick={() => setMobileMenuOpen(false)} className="p-2 text-slate-300">
+              <button type="button" onClick={() => setMobileMenuOpen(false)} className="p-2 text-slate-400">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -213,8 +241,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     end={item.to === '/'}
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${
-                        isActive ? 'bg-[#009A3E] text-white' : 'text-slate-300 hover:bg-white/10'
+                      `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold ${
+                        isActive ? 'bg-[#4B8DF8] text-white' : 'text-slate-600 hover:bg-slate-100'
                       }`
                     }
                   >
@@ -224,15 +252,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 );
               })}
             </nav>
-            <div className="p-4 border-t border-white/10 flex items-center justify-between">
+            <div className="p-4 border-t border-slate-100 flex items-center justify-between">
               <div className="text-xs">
-                <div className="font-semibold">{profile?.full_name}</div>
+                <div className="font-bold">{profile?.full_name}</div>
                 <div className="text-slate-400">{profile?.staff_code}</div>
               </div>
               <button
                 type="button"
                 onClick={() => signOut()}
-                className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-medium"
+                className="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-semibold"
               >
                 Sign out
               </button>
@@ -241,8 +269,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 pb-safe">
+      {/* Clean White Mobile Bottom Navigation Bar matching reference */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(17,24,39,0.06)] z-30 pb-safe">
         <div className="grid grid-cols-5 h-16">
           {mobileBottomNav.map((item) => {
             const Icon = item.icon;
@@ -252,13 +280,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 to={item.to}
                 end={item.to === '/'}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                    isActive ? 'text-[#0047B3]' : 'text-slate-500'
+                  `flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
+                    isActive ? 'text-[#EB5058]' : 'text-slate-400 hover:text-slate-700'
                   }`
                 }
               >
-                <Icon className="w-5 h-5" />
-                <span>{item.label}</span>
+                {({ isActive }) => (
+                  <>
+                    <Icon className={`w-5 h-5 ${isActive ? 'scale-105' : ''}`} />
+                    <span>{item.label}</span>
+                  </>
+                )}
               </NavLink>
             );
           })}
