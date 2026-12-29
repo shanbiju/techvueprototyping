@@ -22,7 +22,8 @@ import {
   type ProtoPrinter,
 } from '@/types/domain';
 import { formatIstDateTime } from '@/utils/dates';
-import { formatRemaining, getLiveStatus } from '@/utils/printers';
+import { formatRemaining, getLiveStatus, groupPrinters } from '@/utils/printers';
+import { PrinterGroupHeader } from '@/components/PrinterGroups';
 
 const CARD_ACCENTS = [
   'bg-[#4B8DF8]',
@@ -270,184 +271,178 @@ export function PrintersStaffPage() {
         {printerErr && <div className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-xl">{printerErr}</div>}
         {printerMsg && <div className="text-xs text-emerald-700 bg-emerald-50 p-2.5 rounded-xl">{printerMsg}</div>}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {printers.map((p, idx) => {
-            const st = getLiveStatus(p);
-            const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
-            const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
-            const isOff = st === 'OFFLINE';
-            const mode = p.working_mode || 'auto';
-            const modeMeta = WORKING_MODE_META[mode];
-            const accent = CARD_ACCENTS[idx % CARD_ACCENTS.length];
-            const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;
-            const assignedCats =
-              p.assigned_categories && p.assigned_categories.length > 0
-                ? p.assigned_categories
-                : p.default_category
-                  ? [p.default_category]
-                  : [];
+        {groupPrinters(printers).map((group) => (
+          <section key={group.technology} className="space-y-3 pt-4 border-t border-slate-100 first-of-type:border-t-0 first-of-type:pt-0">
+            <PrinterGroupHeader group={group} />
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {group.printers.map((p, idx) => {
+                const st = getLiveStatus(p);
+                const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
+                const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
+                const isOff = st === 'OFFLINE';
+                const mode = p.working_mode || 'auto';
+                const modeMeta = WORKING_MODE_META[mode];
+                const accent = CARD_ACCENTS[idx % CARD_ACCENTS.length];
+                const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;
+                const assignedCats =
+                  p.assigned_categories && p.assigned_categories.length > 0
+                    ? p.assigned_categories
+                    : p.default_category
+                      ? [p.default_category]
+                      : [];
 
-            return (
-              <div key={p.id} className="rounded-2xl border border-slate-100 p-4 bg-[#F8FAFC] space-y-3 flex flex-col justify-between">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-10 h-10 rounded-2xl ${
-                          mode === 'maintenance'
-                            ? 'bg-amber-500'
-                            : isOff
-                              ? 'bg-slate-300'
-                              : accent
-                        } text-white flex items-center justify-center shrink-0`}
-                      >
-                        {mode === 'maintenance' ? <Wrench className="w-4 h-4" /> : <Icon className="w-5 h-5" />}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm text-slate-900 truncate">{p.name}</span>
+                return (
+                  <div key={p.id} className="rounded-2xl border border-slate-100 p-4 bg-[#F8FAFC] space-y-3 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-2xl ${
+                              mode === 'maintenance'
+                                ? 'bg-amber-500'
+                                : isOff
+                                  ? 'bg-slate-300'
+                                  : accent
+                            } text-white flex items-center justify-center shrink-0`}
+                          >
+                            {mode === 'maintenance' ? <Wrench className="w-4 h-4" /> : <Icon className="w-5 h-5" />}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm text-slate-900 truncate">{p.name}</div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {p.model || 'Standard'}
+                              {p.ip_address ? ` · ${p.ip_address}` : ''}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
                           <span
-                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
-                              p.technology === 'FDM'
-                                ? 'bg-emerald-100 text-emerald-700'
-                                : 'bg-indigo-100 text-indigo-700'
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isPrinting
+                                ? 'bg-blue-100 text-blue-700'
+                                : isDone
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : isOff
+                                    ? 'bg-slate-200 text-slate-500'
+                                    : 'bg-amber-100 text-amber-700'
                             }`}
                           >
-                            {p.technology}
+                            {st}
                           </span>
-                        </div>
-                        <div className="text-[11px] text-slate-500 truncate">
-                          {p.model || 'Standard'}
-                          {p.ip_address ? ` · ${p.ip_address}` : ''}
+                          {isAdmin && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => openEditPrinter(p)}
+                                title={`Assign & configure ${p.name}`}
+                                className="p-1.5 rounded-xl text-slate-400 hover:text-[#4B8DF8] hover:bg-blue-50 transition-colors"
+                              >
+                                <SlidersHorizontal className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeletePrinter(p.id, p.name)}
+                                title={`Delete ${p.name}`}
+                                className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
+
+                      {/* Assigned Mode / Departments / Operator Tags */}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${modeMeta.cls}`}>
+                          {modeMeta.label}
+                        </span>
+                        {assignedCats.map((cat) => (
+                          <span
+                            key={cat}
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${CATEGORY_META[cat].badgeClass}`}
+                          >
+                            {CATEGORY_META[cat].shortLabel}
+                          </span>
+                        ))}
+                        {p.assigned_staff_id && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                            Op: {staffNameById.get(p.assigned_staff_id) || 'Assigned'}
+                          </span>
+                        )}
+                        {p.default_material && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
+                            {p.default_material}
+                          </span>
+                        )}
+                      </div>
+
+                      {p.current_job && (
+                        <div className="text-xs font-semibold text-slate-800 truncate" title={p.current_job}>
+                          {p.current_job}
+                        </div>
+                      )}
+
+                      {p.progress_pct == null && !isOff && formatRemaining(p.remaining_minutes) && (
+                        <div className="text-[11px] font-semibold text-slate-500">{formatRemaining(p.remaining_minutes)}</div>
+                      )}
+
+                      {p.progress_pct !== null && p.progress_pct !== undefined && !isOff && (
+                        <div className="space-y-1">
+                          <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${isDone ? 'bg-[#65C449]' : 'bg-[#4B8DF8]'}`}
+                              style={{ width: `${Math.min(100, Math.max(0, p.progress_pct))}%` }}
+                            />
+                          </div>
+                          <div className="flex justify-between text-[11px] font-semibold text-slate-500">
+                            <span>
+                              {p.progress_pct}%
+                              {p.total_layers ? ` · Layer ${p.current_layer ?? 0}/${p.total_layers}` : ''}
+                            </span>
+                            <span>
+                              {p.nozzle_temp ? `N${p.nozzle_temp}° / B${p.bed_temp ?? 0}°` : ''}
+                              {p.remaining_minutes ? ` · ${p.remaining_minutes}m` : ''}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          isPrinting
-                            ? 'bg-blue-100 text-blue-700'
-                            : isDone
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : isOff
-                                ? 'bg-slate-200 text-slate-500'
-                                : 'bg-amber-100 text-amber-700'
-                        }`}
-                      >
-                        {st}
+                    <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-slate-400">
+                        {p.last_telemetry_at ? `Updated ${formatIstDateTime(p.last_telemetry_at)}` : 'Ready'}
                       </span>
                       {isAdmin && (
-                        <>
+                        <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5">
                           <button
                             type="button"
-                            onClick={() => openEditPrinter(p)}
-                            title={`Assign & configure ${p.name}`}
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-[#4B8DF8] hover:bg-blue-50 transition-colors"
+                            onClick={() => handleQuickTechSwitch(p, 'FDM')}
+                            className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-colors ${
+                              p.technology === 'FDM' ? 'bg-emerald-500 text-white' : 'text-slate-500 hover:text-slate-800'
+                            }`}
                           >
-                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            FDM
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeletePrinter(p.id, p.name)}
-                            title={`Delete ${p.name}`}
-                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                            onClick={() => handleQuickTechSwitch(p, 'SLA')}
+                            className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-colors ${
+                              p.technology === 'SLA' ? 'bg-[#4B8DF8] text-white' : 'text-slate-500 hover:text-slate-800'
+                            }`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            SLA
                           </button>
-                        </>
+                        </div>
                       )}
                     </div>
                   </div>
-
-                  {/* Assigned Mode / Departments / Operator Tags */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${modeMeta.cls}`}>
-                      {modeMeta.label}
-                    </span>
-                    {assignedCats.map((cat) => (
-                      <span
-                        key={cat}
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${CATEGORY_META[cat].badgeClass}`}
-                      >
-                        {CATEGORY_META[cat].shortLabel}
-                      </span>
-                    ))}
-                    {p.assigned_staff_id && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                        Op: {staffNameById.get(p.assigned_staff_id) || 'Assigned'}
-                      </span>
-                    )}
-                    {p.default_material && (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
-                        {p.default_material}
-                      </span>
-                    )}
-                  </div>
-
-                  {p.current_job && (
-                    <div className="text-xs font-semibold text-slate-800 truncate" title={p.current_job}>
-                      {p.current_job}
-                    </div>
-                  )}
-
-                  {p.progress_pct == null && !isOff && formatRemaining(p.remaining_minutes) && (
-                    <div className="text-[11px] font-semibold text-slate-500">{formatRemaining(p.remaining_minutes)}</div>
-                  )}
-
-                  {p.progress_pct !== null && p.progress_pct !== undefined && !isOff && (
-                    <div className="space-y-1">
-                      <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${isDone ? 'bg-[#65C449]' : 'bg-[#4B8DF8]'}`}
-                          style={{ width: `${Math.min(100, Math.max(0, p.progress_pct))}%` }}
-                        />
-                      </div>
-                      <div className="flex justify-between text-[11px] font-semibold text-slate-500">
-                        <span>
-                          {p.progress_pct}%
-                          {p.total_layers ? ` · Layer ${p.current_layer ?? 0}/${p.total_layers}` : ''}
-                        </span>
-                        <span>
-                          {p.nozzle_temp ? `N${p.nozzle_temp}° / B${p.bed_temp ?? 0}°` : ''}
-                          {p.remaining_minutes ? ` · ${p.remaining_minutes}m` : ''}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-slate-200/60 flex items-center justify-between gap-2">
-                  <span className="text-[10px] text-slate-400">
-                    {p.last_telemetry_at ? `Updated ${formatIstDateTime(p.last_telemetry_at)}` : 'Ready'}
-                  </span>
-                  {isAdmin && (
-                    <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5">
-                      <button
-                        type="button"
-                        onClick={() => handleQuickTechSwitch(p, 'FDM')}
-                        className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-colors ${
-                          p.technology === 'FDM' ? 'bg-emerald-500 text-white' : 'text-slate-500 hover:text-slate-800'
-                        }`}
-                      >
-                        FDM
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickTechSwitch(p, 'SLA')}
-                        className={`px-2 py-0.5 text-[10px] font-bold rounded-md transition-colors ${
-                          p.technology === 'SLA' ? 'bg-[#4B8DF8] text-white' : 'text-slate-500 hover:text-slate-800'
-                        }`}
-                      >
-                        SLA
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
 
         {/* Add New Printer (Admin) */}
         {isAdmin && (

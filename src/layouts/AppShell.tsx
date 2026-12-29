@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { AndroidAppButton } from '@/components/AndroidAppLink';
 import { CONNECTION_META, useConnection } from '@/hooks/useConnection';
 import { usePrinterAlerts } from '@/hooks/usePrinterAlerts';
 
@@ -267,6 +268,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <nav aria-label="Main" className="flex-1 p-3 space-y-5 overflow-y-auto">
               <NavLinks onNavigate={() => setMobileMenuOpen(false)} />
+              <AndroidAppButton />
             </nav>
             <div className="p-4 border-t border-slate-100 flex items-center justify-between">
               <div className="text-xs">

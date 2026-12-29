@@ -41,3 +41,19 @@ export function describeTransition(name: string, job: string | null | undefined,
   if (to === 'OFFLINE' && isPrintingStatus(from)) return { tone: 'error', message: `${label} went offline while printing` };
   return null;
 }
+
+export interface PrinterGroup {
+  technology: ProtoPrinter['technology'];
+  title: string;
+  printers: ProtoPrinter[];
+}
+
+/** SLA and FDM printers apart, in a fixed order, without empty groups. */
+export function groupPrinters(printers: ProtoPrinter[]): PrinterGroup[] {
+  const groups: PrinterGroup[] = [
+    { technology: 'SLA', title: 'SLA printers', printers: [] },
+    { technology: 'FDM', title: 'FDM printers', printers: [] },
+  ];
+  for (const p of printers) groups.find((g) => g.technology === p.technology)?.printers.push(p);
+  return groups.filter((g) => g.printers.length > 0);
+}

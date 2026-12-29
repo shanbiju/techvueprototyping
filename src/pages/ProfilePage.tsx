@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { LogOut, ShieldCheck, UserCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { AndroidAppSection } from '@/components/AndroidAppLink';
 import { canNotify, desktopAlertsEnabled, setDesktopAlerts } from '@/hooks/usePrinterAlerts';
 import { showToast } from '@/lib/toast';
 import { formatIstDateTime } from '@/utils/dates';
@@ -81,6 +82,8 @@ export function ProfilePage() {
           </button>
         </div>
       </div>
+
+      <AndroidAppSection />
     </div>
   );
 }

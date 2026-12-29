@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { protoService } from '@/services/protoService';
+import { LogoLoader } from '@/components/LogoLoader';
 import { CATEGORY_META, type ProtoCategory } from '@/types/domain';
 import { getIstTodayKey } from '@/utils/dates';
 import { exportWorkLogXlsx } from '@/utils/export';
@@ -156,7 +157,7 @@ export function SummaryPage() {
       {/* Summary Table */}
       <div className="tv-card overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Calculating summary...</div>
+          <LogoLoader label="Calculating summary" />
         ) : grouped.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">No records in selected date range.</div>
         ) : (

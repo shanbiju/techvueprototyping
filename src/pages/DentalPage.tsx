@@ -10,6 +10,7 @@ import {
   Search,
 } from 'lucide-react';
 import { protoService } from '@/services/protoService';
+import { LogoLoader } from '@/components/LogoLoader';
 import type { ProtoCase } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey } from '@/utils/dates';
 import { exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
@@ -412,7 +413,7 @@ export function DentalPage() {
 
       {/* Content */}
       {isLoading ? (
-        <div className="tv-card p-8 text-center text-sm text-slate-500">Loading SLA Dental cases...</div>
+        <LogoLoader label="Loading dental cases" />
       ) : scopedCases.length === 0 ? (
         <div className="tv-card p-10 text-center text-sm text-slate-500 space-y-2">
           <div>No SLA Dental cases found for this filter.</div>

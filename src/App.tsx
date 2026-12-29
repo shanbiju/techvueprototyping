@@ -6,6 +6,7 @@ import { AppShell } from '@/layouts/AppShell';
 import { LoginPage } from '@/pages/LoginPage';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Toaster } from '@/components/Toaster';
+import { LogoLoader } from '@/components/LogoLoader';
 import { showToast } from '@/lib/toast';
 
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
@@ -42,14 +43,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { profile, loading, needsRetry, error, refreshProfile } = useAuth();
   const { pathname } = useLocation();
   if (loading) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-[#F6F8FB]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full border-4 border-[#040A2B] border-t-transparent animate-spin" />
-          <div className="text-sm font-medium text-slate-600">Loading TechVue Prototyping...</div>
-        </div>
-      </div>
-    );
+    return <LogoLoader fullScreen label="Loading TechVue Prototyping" />;
   }
   if (!profile && needsRetry) {
     return (
@@ -70,7 +64,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return (
     <AppShell>
       <ErrorBoundary key={pathname}>
-        <Suspense fallback={<div className="py-16 text-center text-sm text-slate-500">Loading…</div>}>
+        <Suspense fallback={<LogoLoader />}>
           {children}
         </Suspense>
       </ErrorBoundary>

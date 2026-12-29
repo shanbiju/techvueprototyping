@@ -12,9 +12,52 @@
     <link rel="apple-touch-icon" href="/icons/icon-512.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>TechVue Prototyping</title>
+    <link rel="preload" as="image" href="/branding/techvue-logo-192.png" />
+    <style>
+      /* Loading animation: the logo is "printed" layer by layer. Used here before the app
+         loads, and by src/components/LogoLoader.tsx afterwards. */
+      .tv-loader { --tv-size: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+      .tv-loader-screen { --tv-size: 136px; min-height: 100vh; min-height: 100dvh; background: #fff; }
+      .tv-loader-inline { padding: 40px 16px; background: #fff; border-radius: 24px; animation: tv-appear .2s .15s both; }
+      .tv-loader-stage { position: relative; width: var(--tv-size); height: var(--tv-size); }
+      .tv-loader-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+      .tv-loader-ghost { opacity: .12; filter: grayscale(1); }
+      .tv-loader-print { animation: tv-print 2.6s var(--tv-delay, 0s) infinite both; }
+      .tv-loader-head { position: absolute; inset: 0; animation: tv-head 2.6s var(--tv-delay, 0s) infinite both; }
+      .tv-loader-head::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -1px; height: 2px; border-radius: 2px; background: #8fd14f; opacity: .55; }
+      .tv-loader-head i { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; animation: tv-sweep .36s linear infinite alternate; }
+      .tv-loader-head i::before { content: ""; position: absolute; left: -4px; width: 8px; height: 8px; border-radius: 50%; background: #009a3e; box-shadow: 0 0 10px #65c449; }
+      .tv-loader-label { font: 600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: #475569; }
+      @keyframes tv-print {
+        0% { clip-path: inset(100% 0 0 0); opacity: 1; animation-timing-function: steps(24, end); }
+        68% { clip-path: inset(0 0 0 0); opacity: 1; }
+        90% { clip-path: inset(0 0 0 0); opacity: 1; }
+        100% { clip-path: inset(0 0 0 0); opacity: 0; }
+      }
+      @keyframes tv-head {
+        0% { transform: translateY(0); opacity: 1; animation-timing-function: steps(24, end); }
+        68% { transform: translateY(-100%); opacity: 1; }
+        74%, 100% { transform: translateY(-100%); opacity: 0; }
+      }
+      @keyframes tv-sweep { from { transform: translateX(0); } to { transform: translateX(100%); } }
+      @keyframes tv-appear { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .tv-loader-print, .tv-loader-inline { animation: none; }
+        .tv-loader-head { display: none; }
+      }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased selection:bg-emerald-500/20 selection:text-emerald-950">
-    <div id="root"></div>
+    <div id="root">
+      <div class="tv-loader tv-loader-screen" role="status">
+        <div class="tv-loader-stage" aria-hidden="true">
+          <img class="tv-loader-ghost" src="/branding/techvue-logo-192.png" alt="" />
+          <img class="tv-loader-print" src="/branding/techvue-logo-192.png" alt="" />
+          <div class="tv-loader-head"><i></i></div>
+        </div>
+        <div class="tv-loader-label">Loading TechVue Prototyping</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

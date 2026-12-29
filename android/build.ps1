@@ -55,4 +55,8 @@ Invoke-Tool "$BuildTools\zipalign.exe" @("-f", "4", "$out\unsigned.apk", $apk)
 $signer = @("-jar", "$BuildTools\lib\apksigner.jar")
 Invoke-Tool "$javaBin\java.exe" ($signer + @("sign", "--ks", $keystore, "--ks-pass", "file:$passFile", $apk))
 Invoke-Tool "$javaBin\java.exe" ($signer + @("verify", "--print-certs", $apk))
+# The web app offers this copy for download
+$downloads = Join-Path (Split-Path $here) "public\downloads"
+New-Item -ItemType Directory -Force $downloads | Out-Null
+Copy-Item $apk (Join-Path $downloads "TechVue-Prototyping.apk") -Force
 Write-Host "Built $apk"

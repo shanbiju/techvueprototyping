@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, FolderUp } from 'lucide-react';
 import { AddCaseModal } from '@/components/AddCaseModal';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
+import { AndroidAppBanner } from '@/components/AndroidAppLink';
+import { PrinterGroupHeader } from '@/components/PrinterGroups';
 import { TrendChart } from '@/components/TrendChart';
 import { useAuth } from '@/contexts/AuthContext';
 import { CONNECTION_META, useConnection } from '@/hooks/useConnection';
@@ -11,7 +13,7 @@ import { protoService } from '@/services/protoService';
 import { CATEGORY_META, type ProtoCase, type ProtoPrinter } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey } from '@/utils/dates';
 import { formatDentalBreakdown } from '@/utils/export';
-import { formatRemaining, getLiveStatus, isFinishedStatus, isPrintingStatus, isProblemStatus } from '@/utils/printers';
+import { formatRemaining, getLiveStatus, groupPrinters, isFinishedStatus, isPrintingStatus, isProblemStatus } from '@/utils/printers';
 import { buildTrend, shiftDateKey } from '@/utils/trend';
 
 function StatTile({ label, value, detail, to }: { label: string; value: number | string; detail: string; to: string }) {
@@ -41,7 +43,7 @@ function PrinterRow({ printer }: { printer: ProtoPrinter }) {
     <li className="py-3 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-bold text-slate-900">
-          {printer.name} <span className="font-normal text-xs text-slate-500">{printer.technology}</span>
+          {printer.name}
         </span>
         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${tone}`}>{status.toLowerCase()}</span>
       </div>
@@ -132,6 +134,8 @@ export function DashboardPage() {
         </button>
       </div>
 
+      <AndroidAppBanner />
+
       {state !== 'live' && state !== 'checking' && (
         <Link to="/sync" className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${CONNECTION_META[state].dot}`} />
@@ -174,9 +178,16 @@ export function DashboardPage() {
             {activePrinters.length === 0 ? (
               <p className="text-sm text-slate-500">No printers set up yet.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
-                {activePrinters.map((p) => <PrinterRow key={p.id} printer={p} />)}
-              </ul>
+              <div className="space-y-5">
+                {groupPrinters(activePrinters).map((group) => (
+                  <div key={group.technology} className="space-y-3">
+                    <PrinterGroupHeader group={group} />
+                    <ul className="divide-y divide-slate-100">
+                      {group.printers.map((p) => <PrinterRow key={p.id} printer={p} />)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             )}
           </section>
           <section className="tv-card p-4 sm:p-5">

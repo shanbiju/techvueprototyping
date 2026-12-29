@@ -24,7 +24,9 @@ import {
 } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
 import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
-import { formatRemaining, getLiveStatus, isPrintingStatus } from '@/utils/printers';
+import { formatRemaining, getLiveStatus, groupPrinters, isFinishedStatus, isPrintingStatus } from '@/utils/printers';
+import { PrinterGroupHeader, PrinterOptions } from '@/components/PrinterGroups';
+import { LogoLoader } from '@/components/LogoLoader';
 import { showToast } from '@/lib/toast';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 import { AddCaseModal } from '@/components/AddCaseModal';
@@ -317,77 +319,84 @@ export function WorkLogPage() {
         <div className="tv-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              Live Printers (FDM &amp; SLA)
+              Live Printers
             </h2>
             <Link to="/team" className="text-xs font-bold text-[#4B8DF8] hover:underline">
               Configure / Assign All
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {livePrinters.map((p, idx) => {
-              const style = PRINTER_TILE_STYLES[idx % PRINTER_TILE_STYLES.length];
-              const st = getLiveStatus(p);
-              const isPrinting = isPrintingStatus(st);
-              const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
-              const isOff = st === 'OFFLINE';
-              const pct = isOff ? 0 : Math.min(100, Math.max(0, p.progress_pct ?? (isDone ? 100 : 0)));
-              const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;
-              const opName = p.assigned_staff_id ? staffNameMap.get(p.assigned_staff_id) : null;
+          {groupPrinters(livePrinters).map((group) => (
+            <section key={group.technology} className="space-y-3 pt-4 border-t border-slate-100 first-of-type:border-t-0 first-of-type:pt-0">
+              <PrinterGroupHeader group={group} />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {group.printers.map((p, idx) => {
+                  const style = PRINTER_TILE_STYLES[idx % PRINTER_TILE_STYLES.length];
+                  const st = getLiveStatus(p);
+                  const isPrinting = isPrintingStatus(st);
+                  const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
+                  const isOff = st === 'OFFLINE';
+                  const pct = isOff ? 0 : Math.min(100, Math.max(0, p.progress_pct ?? (isFinishedStatus(st) ? 100 : 0)));
+                  const Icon = p.technology === 'FDM' ? Box : p.name.startsWith('P') ? Smile : Layers;
+                  const opName = p.assigned_staff_id ? staffNameMap.get(p.assigned_staff_id) : null;
 
-              return (
-                <Link
-                  to="/team"
-                  key={p.id}
-                  className="flex items-center gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-slate-100 hover:border-[#4B8DF8]/40 transition-colors"
-                >
-                  <div className={`w-11 h-11 rounded-2xl ${isOff ? 'bg-slate-300' : style.bg} text-white flex items-center justify-center shrink-0 shadow-xs`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm text-slate-900 truncate">
-                        {p.name} <span className="text-[11px] font-semibold text-slate-400">· {p.technology}</span>
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          isPrinting
-                            ? 'bg-blue-100 text-blue-700'
-                            : isDone
-                              ? 'bg-emerald-100 text-emerald-700'
-                              : isOff
-                                ? 'bg-slate-200 text-slate-500'
-                                : 'bg-amber-100 text-amber-700'
-                        }`}
-                      >
-                        {st}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {p.current_job || (opName ? `Assigned: ${opName}` : p.model) || 'Idle'}
-                    </div>
-                    <div className="flex items-center gap-2 mt-1.5">
-                      <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${isDone ? 'bg-[#65C449]' : isPrinting ? style.bar : 'bg-slate-300'}`}
-                          style={{ width: `${pct}%` }}
-                        />
+                  return (
+                    <Link
+                      to="/team"
+                      key={p.id}
+                      className="flex items-center gap-3 p-3 rounded-2xl bg-[#F8FAFC] border border-slate-100 hover:border-[#4B8DF8]/40 transition-colors"
+                    >
+                      <div className={`w-11 h-11 rounded-2xl ${isOff ? 'bg-slate-300' : style.bg} text-white flex items-center justify-center shrink-0 shadow-xs`}>
+                        <Icon className="w-5 h-5" />
                       </div>
-                      <span className="text-[11px] font-bold text-slate-600 tabular-nums shrink-0">
-                        {isOff
-                          ? 'OFF'
-                          : p.total_layers
-                            ? `${p.current_layer ?? 0}/${p.total_layers}`
-                            : isPrinting && p.progress_pct == null
-                              ? formatRemaining(p.remaining_minutes) ?? 'In progress'
-                              : `${pct}%`}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-sm text-slate-900 truncate">
+                            {p.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              isPrinting
+                                ? 'bg-blue-100 text-blue-700'
+                                : isDone
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : isOff
+                                    ? 'bg-slate-200 text-slate-500'
+                                    : 'bg-amber-100 text-amber-700'
+                            }`}
+                          >
+                            {st}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                          {p.current_job || (opName ? `Assigned: ${opName}` : p.model) || 'Idle'}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1.5">
+                          <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${isDone ? 'bg-[#65C449]' : isPrinting ? style.bar : 'bg-slate-300'}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-[11px] font-bold text-slate-600 tabular-nums shrink-0">
+                            {isOff
+                              ? 'OFF'
+                              : p.total_layers
+                                ? `${p.current_layer ?? 0}/${p.total_layers}`
+                                : isPrinting && p.progress_pct == null
+                                  ? formatRemaining(p.remaining_minutes) ?? 'In progress'
+                                  : p.progress_pct == null && !isFinishedStatus(st)
+                                    ? (isDone ? 'Ready' : '')
+                                    : `${pct}%`}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 
@@ -487,11 +496,7 @@ export function WorkLogPage() {
             className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl"
           >
             <option value="ALL">All Printers ({printers.length})</option>
-            {printers.map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.name} ({p.technology})
-              </option>
-            ))}
+            <PrinterOptions printers={printers} valueKey="name" />
           </select>
         </div>
       </div>
@@ -509,11 +514,7 @@ export function WorkLogPage() {
               className="px-2.5 py-1.5 text-xs rounded-xl bg-white/10 text-white border border-white/20"
             >
               <option value="" className="text-slate-900">Assign Printer...</option>
-              {printers.map((p) => (
-                <option key={p.id} value={p.name} className="text-slate-900">
-                  {p.name} ({p.technology})
-                </option>
-              ))}
+              <PrinterOptions printers={printers} valueKey="name" />
             </select>
             <select
               value={bulkStaff}
@@ -566,7 +567,7 @@ export function WorkLogPage() {
       {/* Cases List: Mobile Cards + Desktop Table */}
       <div className="tv-card overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading work log...</div>
+          <LogoLoader label="Loading work log" />
         ) : filteredCases.length === 0 ? (
           <div className="p-10 text-center space-y-3">
             <div className="text-sm font-bold text-slate-700">No cases logged for {dateLabel}</div>

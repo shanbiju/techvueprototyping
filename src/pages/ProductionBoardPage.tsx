@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, RotateCcw, Search } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { protoService } from '@/services/protoService';
+import { LogoLoader } from '@/components/LogoLoader';
 import { CATEGORY_META, type CaseStatus, type ProtoCase } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/dates';
 import { formatDentalBreakdown } from '@/utils/export';
@@ -85,7 +86,7 @@ export function ProductionBoardPage() {
       </div>
 
       {isLoading ? (
-        <div className="tv-card p-8 text-center text-sm text-slate-500">Loading board...</div>
+        <LogoLoader label="Loading board" />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {COLUMNS.map((col) => {

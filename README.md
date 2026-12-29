@@ -24,4 +24,4 @@ The APK is a small wrapper around https://techvueprototyping.vercel.app, so web 
 powershell -ExecutionPolicy Bypass -File android\build.ps1 -Platform <sdk>\platforms\android-35 -BuildTools <sdk>\build-tools\35.0.0
 ```
 
-The APK is written to `android/build/`. The first build creates `android/release.keystore` and `android/release.keystore.pass`. Both are git-ignored: back them up, because phones only accept updates signed with the same key. Raise `-VersionCode` for each release.
+The APK is written to `android/build/` and copied to `public/downloads/`, where the web app offers it to Android phones. The first build creates `android/release.keystore` and `android/release.keystore.pass`. Both are git-ignored: back them up, because phones only accept updates signed with the same key. Raise `-VersionCode` for each release.

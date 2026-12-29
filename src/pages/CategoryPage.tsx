@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FolderUp, Search } from 'lucide-react';
 import { protoService } from '@/services/protoService';
+import { LogoLoader } from '@/components/LogoLoader';
 import { CATEGORY_META, type ProtoCase, type ProtoCategory } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/dates';
 import { exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
@@ -118,7 +119,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
       {/* Table */}
       <div className="tv-card overflow-hidden">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading {meta.label}...</div>
+          <LogoLoader label={`Loading ${meta.label}`} />
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">No {meta.label} cases match your filter.</div>
         ) : (

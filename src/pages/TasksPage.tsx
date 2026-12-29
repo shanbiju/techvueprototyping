@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Circle, Clock, Plus, Trash2, Wrench } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { protoService } from '@/services/protoService';
+import { PrinterOptions } from '@/components/PrinterGroups';
+import { LogoLoader } from '@/components/LogoLoader';
 import type { CasePriority, ShopTaskCategory, ShopTaskStatus } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey } from '@/utils/dates';
 
@@ -139,11 +141,7 @@ export function TasksPage() {
             className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
           >
             <option value="">Any Printer</option>
-            {printers.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.technology})
-              </option>
-            ))}
+            <PrinterOptions printers={printers} valueKey="id" />
           </select>
           <select
             value={assignedTo}
@@ -192,7 +190,7 @@ export function TasksPage() {
       {/* Tasks List */}
       <div className="tv-card divide-y divide-slate-100">
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading tasks...</div>
+          <LogoLoader label="Loading tasks" />
         ) : visibleTasks.length === 0 ? (
           <div className="p-8 text-center text-xs text-slate-500">No tasks in this view.</div>
         ) : (

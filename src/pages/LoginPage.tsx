@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, ShieldCheck, Layers } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { AndroidAppButton } from '@/components/AndroidAppLink';
 
 export function LoginPage() {
   const { signIn, isLocalPreview, error: authContextError } = useAuth();
@@ -161,6 +162,9 @@ export function LoginPage() {
                 <div>Operator: <code>operator@techvue.local</code> / <code>Proto@Staff2026</code></div>
               </div>
             )}
+          </div>
+          <div className="mt-4">
+            <AndroidAppButton />
           </div>
         </div>
       </div>
