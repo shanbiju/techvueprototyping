@@ -17,8 +17,8 @@ import WebSocket from 'ws';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const BAMBU_PRINTERS = [
-  { name: 'H2D', ip: '192.168.1.33', serial: '0948BB560301768', access_code: '2b9ae770', model: 'Bambu Lab H2D' },
-  { name: 'X1C', ip: '192.168.1.37', serial: '00M09C441700066', access_code: '479158d1', model: 'Bambu Lab X1 Carbon' },
+  { name: 'H2D', ip: '192.168.1.33', serial: '0948BB560301768', model: 'Bambu Lab H2D' },
+  { name: 'X1C', ip: '192.168.1.37', serial: '00M09C441700066', model: 'Bambu Lab X1 Carbon' },
 ];
 
 const PHROZENS = [
@@ -116,6 +116,12 @@ const bambuWorkers = {};
 const phrozenWorkers = {};
 
 function startBambuWorker(p) {
+  // Read here, not at import time: sync.mjs loads .env after its imports
+  const accessCode = process.env[`BAMBU_ACCESS_CODE_${p.name}`];
+  if (!accessCode) {
+    console.warn(`BAMBU_ACCESS_CODE_${p.name} is not set in sync-agent/.env; ${p.name} will show OFFLINE`);
+    return;
+  }
   let client = null;
   let pushTimer = null;
   let activeIp = p.ip;
@@ -127,7 +133,7 @@ function startBambuWorker(p) {
 
     client = mqtt.connect(`mqtts://${ip}:8883`, {
       username: 'bblp',
-      password: p.access_code,
+      password: accessCode,
       rejectUnauthorized: false,
       reconnectPeriod: 15000,
       connectTimeout: 5000,
@@ -319,6 +325,8 @@ function startPhrozenWorker(p) {
 function discoverPhrozen() {
   try {
     const sock = dgram.createSocket('udp4');
+    // An unhandled socket error would take the whole agent down when the network drops
+    sock.on('error', () => { try { sock.close(); } catch {} });
     sock.bind(() => {
       try { sock.setBroadcast(true); } catch {}
       const probe = Buffer.from('M99999');

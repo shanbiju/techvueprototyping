@@ -1,4 +1,3 @@
-import ExcelJS from 'exceljs';
 import { CATEGORY_META, type ProtoCase } from '@/types/domain';
 import { formatDisplayDate } from './dates';
 
@@ -79,6 +78,8 @@ export async function exportWorkLogXlsx(
   title: string,
   cases: ProtoCase[],
 ): Promise<void> {
+  // Loaded on demand: it is by far the largest dependency and only exports need it
+  const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'TechVue Prototyping';
   wb.created = new Date();
@@ -167,5 +168,6 @@ export async function exportWorkLogXlsx(
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Android's WebView reads the blob after the click handler returns
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

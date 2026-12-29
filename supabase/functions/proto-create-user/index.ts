@@ -72,10 +72,9 @@ Deno.serve(async (req) => {
       }
       authUserId = createdAuth.user.id;
       createdNewAuth = true;
-    } else {
-      // Update password so the provided prototyping password works immediately
-      await adminClient.auth.admin.updateUserById(authUserId, { password });
     }
+    // An existing account (e.g. a TechVue Sales login) keeps its own password: this project's
+    // auth is shared, so resetting it here would let a Prototyping admin take over that login.
 
     const { data: profile, error: profErr } = await adminClient
       .from('proto_profiles')
@@ -111,7 +110,7 @@ Deno.serve(async (req) => {
       metadata: { staff_code: profile.staff_code, role: assignedRole },
     });
 
-    return new Response(JSON.stringify({ profile }), {
+    return new Response(JSON.stringify({ profile, existing_account: !createdNewAuth }), {
       status: 201,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

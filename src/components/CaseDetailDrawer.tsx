@@ -40,6 +40,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
   const [noteText, setNoteText] = useState('');
   const [reprintAdd, setReprintAdd] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [reprintCount, setReprintCount] = useState(protoCase?.reprint_count ?? 0);
 
   useEffect(() => {
     if (!protoCase) return;
@@ -50,6 +51,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
     setPriority(protoCase.priority ?? 'normal');
     setStatus(protoCase.status ?? 'logged');
     setNoteText('');
+    setReprintCount(protoCase.reprint_count ?? 0);
   }, [protoCase]);
 
   const { data: files = [], isLoading: loadingFiles } = useQuery({
@@ -110,7 +112,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
   const handleLogReprint = async () => {
     setSaving(true);
     try {
-      const nextCount = (protoCase.reprint_count ?? 0) + reprintAdd;
+      const nextCount = reprintCount + reprintAdd;
       await protoService.updateCase(
         protoCase.id,
         {
@@ -124,6 +126,8 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
           message: noteText.trim() || `Logged ${reprintAdd} reprint unit(s)`,
         },
       );
+      // protoCase is a snapshot, so logging twice in a row must build on the new count
+      setReprintCount(nextCount);
       setStatus('reprint');
       setNoteText('');
       await queryClient.invalidateQueries({ queryKey: ['cases'] });

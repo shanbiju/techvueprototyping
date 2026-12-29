@@ -39,6 +39,13 @@ interface SyncCaseInput {
   files: SyncFileInput[];
 }
 
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -93,19 +100,22 @@ Deno.serve(async (req) => {
     } | undefined;
 
     if (device?.device_key) {
-      await adminClient.from('proto_sync_devices').upsert(
+      const { error: deviceErr } = await adminClient.from('proto_sync_devices').upsert(
         {
           device_key: device.device_key,
           computer_name: device.computer_name || 'Production PC',
           watch_root: device.watch_root || 'G:\\Sreehari (May 2026)',
           last_heartbeat_at: new Date().toISOString(),
-          last_sync_at: new Date().toISOString(),
-          last_cases_count: cases.length,
+          // Heartbeats carry no cases; keep the details of the last real sync
+          ...(cases.length > 0
+            ? { last_sync_at: new Date().toISOString(), last_cases_count: cases.length }
+            : {}),
           last_error: device.last_error ?? null,
           is_active: true,
         },
         { onConflict: 'device_key' },
       );
+      if (deviceErr) console.error('Device heartbeat failed:', deviceErr.message);
     }
 
     if (printers.length > 0) {
@@ -148,7 +158,10 @@ Deno.serve(async (req) => {
       }).filter((p: { name: string }) => p.name.length > 0);
 
       if (printerPayload.length > 0) {
-        await adminClient.from('proto_printers').upsert(printerPayload, { onConflict: 'name' });
+        const { error: printerErr } = await adminClient
+          .from('proto_printers')
+          .upsert(printerPayload, { onConflict: 'name' });
+        if (printerErr) return jsonResponse({ error: `Printer update failed: ${printerErr.message}` }, 500);
       }
     }
 
@@ -160,10 +173,12 @@ Deno.serve(async (req) => {
     }
 
     const folderPaths = cases.map((c) => c.folder_path);
-    const { data: existingRows } = await adminClient
+    const { data: existingRows, error: existingErr } = await adminClient
       .from('proto_cases')
       .select('id, folder_path, printer_name, material_name, notes, status, reprint_count')
       .in('folder_path', folderPaths);
+    // Without the existing rows, the upsert below would wipe staff edits
+    if (existingErr) return jsonResponse({ error: `Case lookup failed: ${existingErr.message}` }, 500);
 
     const existingMap = new Map(
       (existingRows ?? []).map((r) => [r.folder_path, r]),
@@ -218,23 +233,47 @@ Deno.serve(async (req) => {
     for (const c of cases) {
       const caseId = idByPath.get(c.folder_path);
       if (!caseId) continue;
-      await adminClient.from('proto_case_files').delete().eq('case_id', caseId);
-      if (Array.isArray(c.files) && c.files.length > 0) {
-        const fileRows = c.files.slice(0, 500).map((f) => ({
-          case_id: caseId,
-          file_name: f.file_name,
-          relative_path: f.relative_path,
-          file_ext: f.file_ext,
-          file_size_bytes: f.file_size_bytes ?? 0,
-          arch: f.arch ?? 'none',
-          tray_number: f.tray_number ?? null,
-          part_kind: f.part_kind ?? 'part',
-          file_modified_at: f.file_modified_at ?? null,
-        }));
-        await adminClient.from('proto_case_files').insert(fileRows);
+      // Write the new list before removing stale rows, so a failure never leaves a case empty
+      const fileRows = new Map(
+        (Array.isArray(c.files) ? c.files : []).slice(0, 500).map((f) => [
+          f.relative_path,
+          {
+            case_id: caseId,
+            file_name: f.file_name,
+            relative_path: f.relative_path,
+            file_ext: f.file_ext,
+            file_size_bytes: f.file_size_bytes ?? 0,
+            arch: f.arch ?? 'none',
+            tray_number: f.tray_number ?? null,
+            part_kind: f.part_kind ?? 'part',
+            file_modified_at: f.file_modified_at ?? null,
+          },
+        ]),
+      );
+      const { data: currentFiles, error: listErr } = await adminClient
+        .from('proto_case_files')
+        .select('id, relative_path')
+        .eq('case_id', caseId);
+      if (listErr) return jsonResponse({ error: `File lookup failed: ${listErr.message}` }, 500);
+
+      if (fileRows.size > 0) {
+        const { error: fileErr } = await adminClient
+          .from('proto_case_files')
+          .upsert([...fileRows.values()], { onConflict: 'case_id,relative_path' });
+        if (fileErr) return jsonResponse({ error: `File update failed: ${fileErr.message}` }, 500);
+      }
+
+      const staleIds = (currentFiles ?? [])
+        .filter((f) => !fileRows.has(f.relative_path))
+        .map((f) => f.id);
+      for (let i = 0; i < staleIds.length; i += 100) {
+        const { error: staleErr } = await adminClient
+          .from('proto_case_files')
+          .delete()
+          .in('id', staleIds.slice(i, i + 100));
+        if (staleErr) return jsonResponse({ error: `File cleanup failed: ${staleErr.message}` }, 500);
       }
     }
-
     return new Response(
       JSON.stringify({ upserted: upsertedCases?.length ?? 0 }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },

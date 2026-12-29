@@ -352,6 +352,20 @@ function writeLocalDb(db: LocalDbState): void {
   localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
 }
 
+// supabase-js reports every failed function call as "non-2xx status code"; the reason is in the body
+async function functionError(error: unknown): Promise<Error> {
+  const context = (error as { context?: unknown }).context;
+  if (context instanceof Response) {
+    try {
+      const body = (await context.clone().json()) as { error?: string };
+      if (body.error) return new Error(body.error);
+    } catch {
+      // Not JSON: fall through to the generic message
+    }
+  }
+  return new Error(error instanceof Error ? error.message : 'Server function failed');
+}
+
 export const protoService = {
   localGetProfile(id: string): ProtoProfile | null {
     return readLocalDb().profiles.find((p) => p.id === id) ?? null;
@@ -383,6 +397,7 @@ export const protoService = {
           .select('*')
           .order('case_date', { ascending: false })
           .order('updated_at', { ascending: false })
+          .order('id', { ascending: true })
           .range(from, from + pageSize - 1);
 
         if (filters?.date) {
@@ -414,6 +429,21 @@ export const protoService = {
       rows = rows.filter((c) => c.category === filters.category);
     }
     return rows.sort((a, b) => b.case_date.localeCompare(a.case_date));
+  },
+
+  /** Every unresolved reprint or failure, whatever its date. */
+  async listAttentionCases(): Promise<ProtoCase[]> {
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('proto_cases')
+        .select('*')
+        .in('status', ['reprint', 'failed'])
+        .order('updated_at', { ascending: false })
+        .limit(500);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ProtoCase[];
+    }
+    return readLocalDb().cases.filter((c) => c.status === 'reprint' || c.status === 'failed');
   },
 
   async listCaseFiles(caseId: string): Promise<ProtoCaseFile[]> {
@@ -473,7 +503,7 @@ export const protoService = {
       if (error) throw new Error(error.message);
 
       if (noteEntry?.message) {
-        await supabase.from('proto_case_notes').insert({
+        const { error: noteErr } = await supabase.from('proto_case_notes').insert({
           case_id: caseId,
           author_id: author?.id ?? null,
           author_name: author?.full_name ?? 'Staff',
@@ -481,6 +511,7 @@ export const protoService = {
           reprint_units: noteEntry.reprint_units ?? 0,
           message: noteEntry.message,
         });
+        if (noteErr) throw new Error(`Case saved, but its history note failed: ${noteErr.message}`);
       }
       return data as ProtoCase;
     }
@@ -607,7 +638,7 @@ export const protoService = {
           cases: cases.map((c) => ({ ...c, source: 'browser_import' })),
         },
       });
-      if (error) throw new Error(error.message);
+      if (error) throw await functionError(error);
       return data as { upserted: number };
     }
 
@@ -847,14 +878,14 @@ export const protoService = {
     department?: string;
     designation?: string;
     role: 'ADMIN' | 'STAFF';
-  }): Promise<ProtoProfile> {
+  }): Promise<{ profile: ProtoProfile; existingAccount: boolean }> {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.functions.invoke('proto-create-user', {
         body: input,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw await functionError(error);
       if (data?.error) throw new Error(data.error);
-      return data.profile as ProtoProfile;
+      return { profile: data.profile as ProtoProfile, existingAccount: Boolean(data.existing_account) };
     }
     const db = readLocalDb();
     const email = input.email.trim().toLowerCase();
@@ -880,7 +911,7 @@ export const protoService = {
     db.profiles.push(prof);
     db.passwords[email] = input.password;
     writeLocalDb(db);
-    return prof;
+    return { profile: prof, existingAccount: false };
   },
 
   async toggleUserActive(userId: string, isActive: boolean): Promise<void> {

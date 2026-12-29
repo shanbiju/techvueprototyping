@@ -22,6 +22,7 @@ import {
   type ProtoPrinter,
 } from '@/types/domain';
 import { formatIstDateTime } from '@/utils/dates';
+import { getLiveStatus } from '@/utils/printers';
 
 const CARD_ACCENTS = [
   'bg-[#4B8DF8]',
@@ -204,7 +205,7 @@ export function PrintersStaffPage() {
     setUserMsg(null);
     setUserErr(null);
     try {
-      const created = await protoService.createProtoUser({
+      const { profile: created, existingAccount } = await protoService.createProtoUser({
         full_name: fullName,
         email,
         password,
@@ -213,7 +214,11 @@ export function PrintersStaffPage() {
       setFullName('');
       setEmail('');
       setPassword('');
-      setUserMsg(`Created Prototyping login for ${created.email} (${created.staff_code})`);
+      setUserMsg(
+        existingAccount
+          ? `${created.email} (${created.staff_code}) already had a TechVue login and now has Prototyping access. Their existing password still applies.`
+          : `Created Prototyping login for ${created.email} (${created.staff_code})`,
+      );
       await queryClient.invalidateQueries({ queryKey: ['protoProfiles'] });
     } catch (err) {
       setUserErr(err instanceof Error ? err.message : 'Unable to create user');
@@ -267,7 +272,7 @@ export function PrintersStaffPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {printers.map((p, idx) => {
-            const st = (p.live_status || 'OFFLINE').toUpperCase();
+            const st = getLiveStatus(p);
             const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
             const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
             const isOff = st === 'OFFLINE';

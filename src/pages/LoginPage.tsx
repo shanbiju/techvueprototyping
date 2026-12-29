@@ -38,7 +38,7 @@ export function LoginPage() {
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-white p-1.5 flex items-center justify-center shadow-md">
-            <img src="/branding/techvue-logo.png" alt="TechVue Logo" className="w-full h-full object-contain" />
+            <img src="/branding/techvue-logo-192.png" alt="TechVue Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight">TechVue Prototyping</h1>
@@ -78,7 +78,7 @@ export function LoginPage() {
         <div className="w-full max-w-md">
           <div className="lg:hidden flex flex-col items-center text-center mb-6">
             <div className="w-16 h-16 rounded-2xl bg-white p-2 shadow-sm border border-slate-200 mb-3">
-              <img src="/branding/techvue-logo.png" alt="TechVue Logo" className="w-full h-full object-contain" />
+              <img src="/branding/techvue-logo-192.png" alt="TechVue Logo" className="w-full h-full object-contain" />
             </div>
             <h1 className="text-2xl font-bold text-[#040A2B]">TechVue Prototyping</h1>
             <p className="text-xs text-slate-500 mt-0.5">Daily 3D Printing Work Log</p>

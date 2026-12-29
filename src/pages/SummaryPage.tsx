@@ -15,7 +15,7 @@ export function SummaryPage() {
   const [categoryFilter, setCategoryFilter] = useState<ProtoCategory | 'ALL'>('ALL');
 
   const { data: cases = [], isLoading } = useQuery({
-    queryKey: ['summaryCases', dateFrom, dateTo, categoryFilter],
+    queryKey: ['cases', 'summary', dateFrom, dateTo, categoryFilter],
     queryFn: () =>
       protoService.listCases({
         dateFrom: dateFrom || undefined,

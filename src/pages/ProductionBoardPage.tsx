@@ -25,6 +25,7 @@ export function ProductionBoardPage() {
   const { data: cases = [], isLoading } = useQuery({
     queryKey: ['cases', 'board'],
     queryFn: () => protoService.listCases({}),
+    refetchInterval: 60_000,
   });
 
   const filtered = useMemo(() => {
@@ -37,8 +38,7 @@ export function ProductionBoardPage() {
           c.case_name.toLowerCase().includes(q) ||
           (c.printer_name ?? '').toLowerCase().includes(q)
         );
-      })
-      .slice(0, 120);
+      });
   }, [cases, search]);
 
   const moveStatus = async (c: ProtoCase, nextStatus: CaseStatus) => {
@@ -68,7 +68,7 @@ export function ProductionBoardPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Production &amp; Reprint Board</h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Track active prints, failures, and reprints across FDM &amp; SLA. Showing latest {filtered.length} cases.
+            Track active prints, failures, and reprints across FDM &amp; SLA. {filtered.length} cases, newest first.
           </p>
         </div>
 
@@ -89,7 +89,8 @@ export function ProductionBoardPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
           {COLUMNS.map((col) => {
-            const colCases = filtered.filter((c) => c.status === col.id).slice(0, col.id === 'logged' ? 18 : 50);
+            const allInColumn = filtered.filter((c) => c.status === col.id);
+            const colCases = allInColumn.slice(0, col.id === 'logged' ? 18 : 50);
             return (
               <div key={col.id} className={`tv-card border-t-4 ${col.accent} flex flex-col max-h-[72vh]`}>
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
@@ -97,7 +98,7 @@ export function ProductionBoardPage() {
                     {col.title}
                   </span>
                   <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${col.badge}`}>
-                    {colCases.length}
+                    {allInColumn.length}
                   </span>
                 </div>
 

@@ -15,6 +15,7 @@ import {
   PRINTABLE_EXTENSIONS,
   buildCasesFromFileList,
 } from '../shared/caseParser.mjs';
+import { describeNetworkError, postJson } from './net.mjs';
 import { getPrinterSnapshot, startPrinterMonitor } from './printerMonitor.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -123,47 +124,52 @@ async function collectAllEntries(watchRoot) {
   return entries;
 }
 
+const ENDPOINT = `${SUPABASE_URL}/functions/v1/proto-sync-cases`;
+
+// Most recent sync failure; reported with the next request that gets through
+let lastSyncError = null;
+
+function buildRequest(cases, printers, lastError) {
+  return {
+    device: {
+      device_key: `${os.hostname().toLowerCase()}-g-sync`,
+      computer_name: os.hostname(),
+      watch_root: WATCH_ROOT,
+      last_error: lastError,
+    },
+    cases,
+    printers,
+  };
+}
+
+function authHeaders() {
+  return {
+    'x-sync-secret': SYNC_SECRET,
+    ...(ANON_KEY ? { apikey: ANON_KEY } : {}),
+  };
+}
+
 async function uploadBatch(cases, lastError = null) {
   if (!SUPABASE_URL || !SYNC_SECRET) {
     throw new Error('Missing SUPABASE_URL or PROTO_SYNC_KEY in sync-agent/.env');
   }
-  const endpoint = `${SUPABASE_URL}/functions/v1/proto-sync-cases`;
-  const headers = {
-    'Content-Type': 'application/json',
-    'x-sync-secret': SYNC_SECRET,
-  };
-  if (ANON_KEY) {
-    headers['apikey'] = ANON_KEY;
-  }
-
-  const device = {
-    device_key: `${os.hostname().toLowerCase()}-g-sync`,
-    computer_name: os.hostname(),
-    watch_root: WATCH_ROOT,
-    last_error: lastError,
-  };
-
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ device, cases, printers: getPrinterSnapshot() }),
-  });
-
-  if (!res.ok) {
-    const txt = await res.text();
-    throw new Error(`HTTP ${res.status}: ${txt}`);
-  }
-  return res.json();
+  return postJson(ENDPOINT, buildRequest(cases, getPrinterSnapshot(), lastError), authHeaders());
 }
-
 let scanning = false;
+let rerunRequested = false;
 
 async function runSyncCycle(reason = 'scheduled') {
-  if (scanning) return;
+  if (scanning) {
+    // A change arrived mid-scan: run again afterwards instead of dropping it
+    rerunRequested = true;
+    return;
+  }
   scanning = true;
   try {
     if (!fsSync.existsSync(WATCH_ROOT)) {
-      log('WARN', `Watch root unavailable: ${WATCH_ROOT}`);
+      lastSyncError = `Watch root unavailable: ${WATCH_ROOT}`;
+      log('WARN', lastSyncError);
+      if (!DRY_RUN) await uploadBatch([], lastSyncError);
       return;
     }
 
@@ -196,6 +202,7 @@ async function runSyncCycle(reason = 'scheduled') {
     if (toSync.length === 0) {
       // Send lightweight heartbeat every cycle
       await uploadBatch([], null);
+      lastSyncError = null;
       return;
     }
 
@@ -216,43 +223,71 @@ async function runSyncCycle(reason = 'scheduled') {
       await writeState(state);
     }
 
+    lastSyncError = null;
     log('INFO', `Synced ${toSync.length} cases to Supabase successfully.`);
   } catch (err) {
-    log('ERROR', `Sync error: ${err instanceof Error ? err.message : String(err)}`);
-    try {
-      const state = await readState();
-      if (state && !DRY_RUN) {
-        await writeState(state);
-      }
-    } catch {
-      // Ignore state write error
-    }
+    // Unsent cases stay in state.pending, so the next cycle picks them up again
+    lastSyncError = `Sync error: ${describeNetworkError(err)}`;
+    log('ERROR', lastSyncError);
   } finally {
     scanning = false;
+    if (rerunRequested && !ONCE_MODE && !DRY_RUN) {
+      rerunRequested = false;
+      setTimeout(() => void runSyncCycle('queued-change'), DEBOUNCE_MS);
+    }
   }
 }
 
+let printerPushBusy = false;
+let printerPushFailing = false;
+
 async function pushPrintersOnly(printers) {
+  if (printerPushBusy || !SUPABASE_URL || !SYNC_SECRET) return;
+  printerPushBusy = true;
   try {
-    await fetch(`${SUPABASE_URL}/functions/v1/proto-sync-cases`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-sync-secret': SYNC_SECRET,
-        ...(ANON_KEY ? { apikey: ANON_KEY } : {}),
-      },
-      body: JSON.stringify({
-        device: {
-          device_key: `${os.hostname().toLowerCase()}-g-sync`,
-          computer_name: os.hostname(),
-          watch_root: WATCH_ROOT,
-        },
-        cases: [],
-        printers,
-      }),
+    await postJson(ENDPOINT, buildRequest([], printers, lastSyncError), authHeaders(), {
+      attempts: 2,
+      timeoutMs: 12_000,
     });
-  } catch {
-    // Next scheduled cycle will retry
+    if (printerPushFailing) log('INFO', 'Printer telemetry upload recovered.');
+    printerPushFailing = false;
+  } catch (err) {
+    // Log the first failure only; the next push retries within seconds
+    if (!printerPushFailing) log('WARN', `Printer telemetry upload failed: ${describeNetworkError(err)}`);
+    printerPushFailing = true;
+  } finally {
+    printerPushBusy = false;
+  }
+}
+const watchers = new Map();
+let debounceTimer = null;
+
+// Windows fs.watch supports recursive: true natively
+function attachWatchers() {
+  for (const top of WATCHED_TOP_FOLDERS) {
+    const dir = path.join(WATCH_ROOT, top);
+    if (watchers.has(dir) || !fsSync.existsSync(dir)) continue;
+    try {
+      const watcher = fsSync.watch(dir, { recursive: true }, (_eventType, filename) => {
+        if (!filename) return;
+        const ext = path.extname(filename).toLowerCase();
+        if (ext && !PRINTABLE_EXTENSIONS.has(ext) && !ARCHIVE_EXTENSIONS.has(ext)) return;
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          void runSyncCycle(`fs-watch:${top}`);
+        }, DEBOUNCE_MS);
+      });
+      // Without this handler a disconnected drive would crash the whole agent
+      watcher.on('error', (err) => {
+        log('WARN', `Watcher lost for ${dir}: ${err.message}`);
+        watcher.close();
+        watchers.delete(dir);
+      });
+      watchers.set(dir, watcher);
+      log('INFO', `Watcher attached to ${dir}`);
+    } catch (err) {
+      log('WARN', `Could not attach watcher to ${dir}: ${err.message}`);
+    }
   }
 }
 
@@ -277,27 +312,9 @@ async function main() {
     process.exit(0);
   }
 
-  // Watch top folders recursively (Windows fs.watch supports recursive: true natively!)
-  let debounceTimer = null;
-  for (const top of WATCHED_TOP_FOLDERS) {
-    const dir = path.join(WATCH_ROOT, top);
-    if (!fsSync.existsSync(dir)) continue;
-    try {
-      fsSync.watch(dir, { recursive: true }, (_eventType, filename) => {
-        if (!filename) return;
-        const ext = path.extname(filename).toLowerCase();
-        if (ext && !PRINTABLE_EXTENSIONS.has(ext) && !ARCHIVE_EXTENSIONS.has(ext)) return;
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          void runSyncCycle(`fs-watch:${top}`);
-        }, DEBOUNCE_MS);
-      });
-      log('INFO', `Watcher attached to ${dir}`);
-    } catch (err) {
-      log('WARN', `Could not attach watcher to ${dir}: ${err.message}`);
-    }
-  }
-
+  attachWatchers();
+  // Re-attach watchers that were lost (drive unplugged) or whose folder appeared later
+  setInterval(attachWatchers, 60_000);
   setInterval(() => {
     void runSyncCycle('reconcile');
   }, RECONCILE_INTERVAL_MS);

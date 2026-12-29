@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TechVue Prototyping</string>
+    <string name="offline_message">Can\'t reach TechVue Prototyping. Check your internet connection.</string>
+    <string name="retry">Try again</string>
+    <string name="saved">Saved to Downloads</string>
+    <string name="save_failed">The file could not be saved</string>
+    <string name="no_app">No app can open this link</string>
+    <color name="launcher_background">#FFFFFF</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#040A2B</item>
+        <item name="android:colorAccent">#2563EB</item>
+        <item name="android:statusBarColor">#F4F6FA</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,6 +24,8 @@ import {
 } from '@/types/domain';
 import { formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
 import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
+import { getLiveStatus, isPrintingStatus } from '@/utils/printers';
+import { showToast } from '@/lib/toast';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 import { AddCaseModal } from '@/components/AddCaseModal';
 
@@ -38,22 +40,29 @@ const PRINTER_TILE_STYLES = [
 
 export function WorkLogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQ = searchParams.get('q') || '';
+  const urlQuery = searchParams.get('q') || '';
   const queryClient = useQueryClient();
 
   const todayKey = getIstTodayKey();
   const yesterdayKey = getIstYesterdayKey();
   const monthPrefix = todayKey.slice(0, 8) + '01';
 
-  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'month' | 'custom' | 'all'>('today');
+  const [dateMode, setDateMode] = useState<'today' | 'yesterday' | 'month' | 'custom' | 'all'>(urlQuery ? 'all' : 'today');
   const [customDate, setCustomDate] = useState(todayKey);
   const [categoryFilter, setCategoryFilter] = useState<ProtoCategory | 'ALL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'ALL'>('ALL');
   const [printerFilter, setPrinterFilter] = useState<string>('ALL');
-  const [search, setSearch] = useState(initialQ);
+  const [search, setSearch] = useState(urlQuery);
   const [selectedCase, setSelectedCase] = useState<ProtoCase | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // The header search can run again while this page is already open; it covers all dates
+  useEffect(() => {
+    if (!urlQuery) return;
+    setSearch(urlQuery);
+    setDateMode('all');
+  }, [urlQuery]);
 
   // Batch multi-select state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -80,6 +89,7 @@ export function WorkLogPage() {
         dateTo: dateMode === 'month' ? todayKey : undefined,
         category: categoryFilter,
       }),
+    refetchInterval: dateMode === 'today' ? 60_000 : false,
   });
 
   const { data: printers = [] } = useQuery({
@@ -131,7 +141,7 @@ export function WorkLogPage() {
       .reduce((sum, c) => sum + c.total_units, 0);
     const reprints = filteredCases.reduce((sum, c) => sum + c.reprint_count, 0);
     const activePrintingCount = livePrinters.filter((p) =>
-      ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes((p.live_status || '').toUpperCase()),
+      isPrintingStatus(getLiveStatus(p)),
     ).length;
 
     return {
@@ -193,7 +203,12 @@ export function WorkLogPage() {
 
   const handleCopySummary = async () => {
     const text = buildWhatsAppSummary(dateLabel, filteredCases);
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      showToast('error', 'Copying was blocked by this browser.');
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -312,8 +327,8 @@ export function WorkLogPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {livePrinters.map((p, idx) => {
               const style = PRINTER_TILE_STYLES[idx % PRINTER_TILE_STYLES.length];
-              const st = (p.live_status || 'OFFLINE').toUpperCase();
-              const isPrinting = ['PRINTING', 'RUNNING', 'PREPARE', 'BUSY'].includes(st);
+              const st = getLiveStatus(p);
+              const isPrinting = isPrintingStatus(st);
               const isDone = ['FINISH', 'FINISHED', 'COMPLETED', 'ONLINE', 'IDLE', 'READY'].includes(st);
               const isOff = st === 'OFFLINE';
               const pct = isOff ? 0 : Math.min(100, Math.max(0, p.progress_pct ?? (isDone ? 100 : 0)));

@@ -7,6 +7,8 @@ import type { ProtoCategory } from '@/types/domain';
 import { buildCasesFromFileList, type RawFileEntry } from '@/utils/caseParser';
 import { getIstTodayKey } from '@/utils/dates';
 
+const DEFAULT_WATCH_ROOT = 'G:\\Sreehari (May 2026)';
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -68,7 +70,9 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
         });
       }
 
-      const parsed = buildCasesFromFileList(`G:\\${rootName}`, entries);
+      // Picking e.g. only "Dental" must give the same paths as the sync agent, or every case is duplicated
+      const pickedCategory = /^(dental|jewellery|1\) fdm|2\) sla)$/i.test(rootName);
+      const parsed = buildCasesFromFileList(pickedCategory ? DEFAULT_WATCH_ROOT : `G:\\${rootName}`, entries);
       if (parsed.length === 0) {
         setError(
           'No matching FDM / Normal SLA / Dental / Jewellery folders were found. Pick the "Sreehari (May 2026)" folder or one of Dental, Jewellery, 1) FDM, or 2) SLA.',

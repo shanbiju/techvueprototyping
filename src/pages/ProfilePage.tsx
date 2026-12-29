@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import { LogOut, ShieldCheck, UserCircle } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { canNotify, desktopAlertsEnabled, setDesktopAlerts } from '@/hooks/usePrinterAlerts';
+import { showToast } from '@/lib/toast';
 import { formatIstDateTime } from '@/utils/dates';
 
 export function ProfilePage() {
   const { profile, signOut } = useAuth();
+  const [alertsOn, setAlertsOn] = useState(desktopAlertsEnabled);
   if (!profile) return null;
+
+  const toggleAlerts = async () => {
+    const enabled = await setDesktopAlerts(!alertsOn);
+    if (!alertsOn && !enabled) showToast('error', 'Notifications are blocked. Allow them for this site in your browser settings.');
+    setAlertsOn(enabled);
+  };
 
   return (
     <div className="max-w-xl space-y-5">
@@ -47,6 +57,18 @@ export function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {canNotify() && (
+          <label className="pt-3 border-t border-slate-100 flex items-center justify-between gap-4 cursor-pointer">
+            <span>
+              <span className="block text-sm font-semibold text-slate-900">Printer notifications</span>
+              <span className="block text-xs text-slate-500">
+                Tell me when a print finishes or fails while the app is open in another tab.
+              </span>
+            </span>
+            <input type="checkbox" checked={alertsOn} onChange={() => void toggleAlerts()} className="w-5 h-5 accent-blue-600 shrink-0" />
+          </label>
+        )}
 
         <div className="pt-3 border-t border-slate-100">
           <button
