@@ -58,6 +58,7 @@ export interface ProtoCase {
   logged_by: string | null;
   notes: string | null;
   folder_modified_at: string | null;
+  last_file_added_at?: string | null;
   synced_at: string;
   created_at: string;
   updated_at: string;
@@ -74,6 +75,7 @@ export interface ProtoCaseFile {
   tray_number: number | null;
   part_kind: 'model' | 'template' | 'part' | 'archive';
   file_modified_at: string | null;
+  file_added_at?: string | null;
 }
 
 export interface ProtoCaseNote {

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AndroidAppButton } from '@/components/AndroidAppLink';
+import { Greeting } from '@/components/Greeting';
 import { ThemeButton, ThemePicker } from '@/components/ThemeSwitch';
 import { CONNECTION_META, useConnection } from '@/hooks/useConnection';
 import { usePrinterAlerts } from '@/hooks/usePrinterAlerts';
@@ -178,7 +179,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <header className="bg-canvas/95 backdrop-blur-md px-4 sm:px-6 pt-4 pb-2 sticky top-0 z-30">
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
               {/* Mobile Greeting */}
-              <div className="flex items-center gap-3 lg:hidden">
+              <div className="flex items-center gap-3 min-w-0 lg:hidden">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
@@ -187,20 +188,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <Menu className="w-5 h-5" />
                 </button>
-                <div>
-                  <div className="text-base font-extrabold text-slate-900 leading-tight">
-                    {profile?.full_name || 'TechVue Prototyping'}
-                  </div>
-                </div>
+                <Greeting name={profile?.full_name || 'TechVue Prototyping'} />
               </div>
 
               {/* Desktop Greeting & Search */}
               <div className="hidden lg:flex items-center gap-4 flex-1">
-                <div>
-                  <div className="text-base font-extrabold text-slate-900 leading-tight">
-                    {profile?.full_name}
-                  </div>
-                </div>
+                <Greeting name={profile?.full_name || 'TechVue Prototyping'} />
                 <form onSubmit={handleSearch} className="flex-1 max-w-md relative ml-4">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none" />
                   <input
@@ -213,7 +206,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </form>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <div className="hidden sm:block">
                   <ThemeButton />
                 </div>

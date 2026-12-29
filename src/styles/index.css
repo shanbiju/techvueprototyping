@@ -65,6 +65,21 @@
   background-color: #3474df;
 }
 
+.tv-greeting-icon {
+  animation: tv-greeting-in 500ms ease-out;
+}
+@keyframes tv-greeting-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-greeting-icon {
+    animation: none;
+  }
+}
+
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

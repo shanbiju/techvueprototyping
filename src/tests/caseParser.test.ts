@@ -5,6 +5,7 @@ import {
   parseDentalFileName,
   parseFolderDate,
 } from '@/utils/caseParser';
+import { formatAddedTime } from '@/utils/dates';
 
 describe('caseParser', () => {
   it('parses folder dates cleanly including double-hyphens and 2-digit years', () => {
@@ -49,6 +50,18 @@ describe('caseParser', () => {
     expect(files(['Upper 13.stl', 'print/Upper 13.stl', 'Upper 13 - Copy.stl', 'Upper 13.stl_A.stl']).total_units).toBe(1);
     // Deleting the extra piece brings the count back down
     expect(files(['Upper 12.stl', 'Upper 13.stl']).total_units).toBe(2);
+  });
+
+  it('keeps when each file was added, and the newest one for the case', () => {
+    const [c] = buildCasesFromFileList('G:\\Work', [
+      { relativePath: 'Dental/N/29-12-2026/S/Upper 1.stl', sizeBytes: 1, modifiedAt: '2026-12-28T20:43:51Z', addedAt: '2026-12-29T03:59:47Z' },
+      { relativePath: 'Dental/N/29-12-2026/S/Upper 2.stl', sizeBytes: 1, modifiedAt: '2026-12-28T20:43:51Z', addedAt: '2026-12-29T10:24:59Z' },
+      { relativePath: 'Dental/N/29-12-2026/S/Upper 3.stl', sizeBytes: 1, modifiedAt: '2026-12-28T20:43:51Z' },
+    ]);
+    expect(c.last_file_added_at).toBe('2026-12-29T10:24:59.000Z');
+    expect(c.files.map((f: { file_added_at?: string | null }) => f.file_added_at)).toEqual(['2026-12-29T03:59:47.000Z', '2026-12-29T10:24:59.000Z', null]);
+    expect(formatAddedTime(c.last_file_added_at!, c.case_date)).toMatch(/^3:54\spm$/i);
+    expect(formatAddedTime(c.last_file_added_at!, '2026-12-28')).toMatch(/^29 Dec.*3:54\spm$/i);
   });
 
   it('parses all four real folder structures accurately and skips zip double counting', () => {

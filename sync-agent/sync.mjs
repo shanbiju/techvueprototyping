@@ -80,6 +80,7 @@ function hashCase(c) {
     files: c.file_count,
     summary: c.tray_summary,
     mod: c.folder_modified_at,
+    added: c.last_file_added_at,
   });
 }
 
@@ -110,6 +111,8 @@ async function walkFolder(dir, rootDir, out, scan) {
           relativePath: rel,
           sizeBytes: st.size,
           modifiedAt: st.mtime.toISOString(),
+          // Windows sets the creation time when a file is copied into a folder
+          addedAt: st.birthtimeMs > 0 ? st.birthtime.toISOString() : null,
         });
       } catch {
         // File locked or mid-copy; next scan will pick it up

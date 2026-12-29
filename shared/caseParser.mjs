@@ -323,7 +323,7 @@ export function summarizeDentalFiles(parsedFiles) {
  * Given a flat list of file descriptors relative to watch root (e.g. "Dental/Nikhil/28-12-2026/Aagni/Lower 1.stl"),
  * groups them into parsed ProtoCase payloads ready for `proto-sync-cases`.
  *
- * Each entry: { relativePath, sizeBytes, modifiedAt }
+ * Each entry: { relativePath, sizeBytes, modifiedAt, addedAt? }
  */
 export function buildCasesFromFileList(watchRootLabel, entries) {
   const buckets = new Map();
@@ -433,6 +433,7 @@ export function buildCasesFromFileList(watchRootLabel, entries) {
         case_date: caseDate,
         folder_path: `${watchRootLabel.replace(/\\+$/, '')}\\${bucketFolderRel.replace(/\//g, '\\')}`,
         latestModifiedMs: 0,
+        lastAddedAt: null,
         files: [],
       });
     }
@@ -442,6 +443,8 @@ export function buildCasesFromFileList(watchRootLabel, entries) {
     if (modMs > bucket.latestModifiedMs) {
       bucket.latestModifiedMs = modMs;
     }
+    const addedAt = entry.addedAt ? new Date(entry.addedAt).toISOString() : null;
+    if (addedAt && (!bucket.lastAddedAt || addedAt > bucket.lastAddedAt)) bucket.lastAddedAt = addedAt;
 
     const dentalParsed =
       category === 'SLA_DENTAL'
@@ -461,6 +464,7 @@ export function buildCasesFromFileList(watchRootLabel, entries) {
       tray_number: dentalParsed.trayNumber,
       part_kind: dentalParsed.partKind,
       file_modified_at: entry.modifiedAt ? new Date(entry.modifiedAt).toISOString() : null,
+      file_added_at: entry.addedAt ? new Date(entry.addedAt).toISOString() : null,
     });
   }
 
@@ -520,6 +524,7 @@ export function buildCasesFromFileList(watchRootLabel, entries) {
         folder_modified_at: bucket.latestModifiedMs
           ? new Date(bucket.latestModifiedMs).toISOString()
           : null,
+        last_file_added_at: bucket.lastAddedAt,
         files: bucket.files,
       });
     } else {
@@ -560,6 +565,7 @@ export function buildCasesFromFileList(watchRootLabel, entries) {
         folder_modified_at: bucket.latestModifiedMs
           ? new Date(bucket.latestModifiedMs).toISOString()
           : null,
+        last_file_added_at: bucket.lastAddedAt,
         files: bucket.files,
       });
     }

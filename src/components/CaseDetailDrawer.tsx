@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
+  Clock,
   FileBox,
   FolderOpen,
   History,
@@ -18,7 +19,7 @@ import {
   type CaseStatus,
   type ProtoCase,
 } from '@/types/domain';
-import { formatDisplayDate, formatFileSize, formatIstDateTime } from '@/utils/dates';
+import { formatAddedTime, formatDisplayDate, formatFileSize, formatIstDateTime } from '@/utils/dates';
 import { formatDentalBreakdown } from '@/utils/export';
 
 interface Props {
@@ -216,6 +217,12 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
               <FolderOpen className="w-3.5 h-3.5 shrink-0" />
               <span>{protoCase.folder_path}</span>
             </div>
+            {protoCase.last_file_added_at && (
+              <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span>Newest file added {formatIstDateTime(protoCase.last_file_added_at)}</span>
+              </div>
+            )}
           </div>
 
           {/* Assignment & Tracking Fields */}
@@ -407,11 +414,12 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                   <div key={f.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
                       <div className="font-semibold text-slate-800 truncate">{f.file_name}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                      <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-2">
                         <span>{f.file_ext.toUpperCase()}</span>
                         <span>{formatFileSize(f.file_size_bytes)}</span>
                         {f.arch !== 'none' && <span className="capitalize">{f.arch}</span>}
                         {f.tray_number !== null && <span>#{f.tray_number}</span>}
+                        {f.file_added_at && <span>Added {formatAddedTime(f.file_added_at)}</span>}
                       </div>
                     </div>
                     <span

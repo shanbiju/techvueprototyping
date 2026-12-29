@@ -2,6 +2,7 @@ export interface RawFileEntry {
   relativePath: string;
   sizeBytes: number;
   modifiedAt: string | number | Date;
+  addedAt?: string | null;
 }
 
 export interface ParsedCaseFile {
@@ -13,6 +14,7 @@ export interface ParsedCaseFile {
   tray_number: number | null;
   part_kind: 'model' | 'template' | 'part' | 'archive';
   file_modified_at: string | null;
+  file_added_at?: string | null;
 }
 
 export interface ParsedCasePayload {
@@ -31,6 +33,7 @@ export interface ParsedCasePayload {
   file_count: number;
   primary_format: string | null;
   folder_modified_at: string | null;
+  last_file_added_at?: string | null;
   files: ParsedCaseFile[];
 }
 

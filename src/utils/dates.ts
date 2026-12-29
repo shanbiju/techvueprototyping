@@ -47,6 +47,18 @@ export function formatIstDateTime(iso: string | null | undefined): string {
   });
 }
 
+/** "3:54 pm", with the date in front unless it is the day already shown beside it. */
+export function formatAddedTime(iso: string, shownDate?: string): string {
+  const d = new Date(iso);
+  const timeZone = 'Asia/Kolkata';
+  const time = d.toLocaleTimeString('en-IN', { timeZone, hour: 'numeric', minute: '2-digit', hour12: true });
+  const day = d.toLocaleDateString('en-CA', { timeZone });
+  if (day === shownDate) return time;
+  const sameYear = day.slice(0, 4) === getIstTodayKey().slice(0, 4);
+  const date = d.toLocaleDateString('en-IN', { timeZone, day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) });
+  return `${date}, ${time}`;
+}
+
 export function formatFileSize(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 KB';
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

@@ -22,7 +22,7 @@ import {
   type ProtoCase,
   type ProtoCategory,
 } from '@/types/domain';
-import { formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
+import { formatAddedTime, formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
 import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
 import { formatRemaining, getLiveStatus, groupPrinters, isFinishedStatus, isPrintingStatus } from '@/utils/printers';
 import { PrinterGroupHeader, PrinterOptions } from '@/components/PrinterGroups';
@@ -609,7 +609,10 @@ export function WorkLogPage() {
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badgeClass}`}>
                           {meta.shortLabel}
                         </span>
-                        <span className="text-[11px] text-slate-400">{formatDisplayDate(c.case_date)}</span>
+                        <span className="text-[11px] text-slate-500">
+                          {formatDisplayDate(c.case_date)}
+                          {c.last_file_added_at && ` · Added ${formatAddedTime(c.last_file_added_at, c.case_date)}`}
+                        </span>
                         {c.printer_name && (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
                             {c.printer_name}
@@ -677,6 +680,11 @@ export function WorkLogPage() {
                         </td>
                         <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">
                           {formatDisplayDate(c.case_date)}
+                          {c.last_file_added_at && (
+                            <div className="text-[11px]" title="When the newest file was added to the folder">
+                              Added {formatAddedTime(c.last_file_added_at, c.case_date)}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
                           <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${meta.badgeClass}`}>

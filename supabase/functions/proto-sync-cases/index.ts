@@ -17,6 +17,7 @@ interface SyncFileInput {
   tray_number: number | null;
   part_kind: 'model' | 'template' | 'part' | 'archive';
   file_modified_at: string | null;
+  file_added_at?: string | null;
 }
 
 interface SyncCaseInput {
@@ -36,6 +37,7 @@ interface SyncCaseInput {
   primary_format: string | null;
   source?: 'folder_sync' | 'manual' | 'browser_import';
   folder_modified_at: string | null;
+  last_file_added_at?: string | null;
   files: SyncFileInput[];
 }
 
@@ -202,6 +204,8 @@ Deno.serve(async (req) => {
         primary_format: c.primary_format,
         source: c.source ?? 'folder_sync',
         folder_modified_at: c.folder_modified_at,
+        // Browser imports do not know this; leaving it out keeps what the agent recorded
+        ...(c.last_file_added_at ? { last_file_added_at: c.last_file_added_at } : {}),
         synced_at: nowIso,
         // A folder that came back makes its case visible again
         removed_at: null,
@@ -241,6 +245,7 @@ Deno.serve(async (req) => {
             tray_number: f.tray_number ?? null,
             part_kind: f.part_kind ?? 'part',
             file_modified_at: f.file_modified_at ?? null,
+            ...(f.file_added_at ? { file_added_at: f.file_added_at } : {}),
           },
         ]),
       );
