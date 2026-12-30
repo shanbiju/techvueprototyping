@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, RotateCcw, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { protoService } from '@/services/protoService';
 import { LogoLoader } from '@/components/LogoLoader';
@@ -12,7 +12,6 @@ import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 const COLUMNS: { id: CaseStatus; title: string; badge: string; accent: string }[] = [
   { id: 'logged', title: 'Logged / Done', badge: 'bg-emerald-100 text-emerald-700', accent: 'border-t-[#65C449]' },
   { id: 'printing', title: 'Active Printing', badge: 'bg-blue-100 text-blue-700', accent: 'border-t-[#4B8DF8]' },
-  { id: 'reprint', title: 'Reprint Required', badge: 'bg-amber-100 text-amber-800', accent: 'border-t-[#F7B844]' },
   { id: 'failed', title: 'Failed / On Hold', badge: 'bg-rose-100 text-rose-700', accent: 'border-t-[#EB5058]' },
 ];
 
@@ -47,13 +46,10 @@ export function ProductionBoardPage() {
     try {
       await protoService.updateCase(
         c.id,
-        {
-          status: nextStatus,
-          ...(nextStatus === 'reprint' ? { reprint_count: (c.reprint_count ?? 0) + 1 } : {}),
-        },
+        { status: nextStatus },
         profile,
         {
-          event_type: nextStatus === 'reprint' ? 'reprint' : nextStatus === 'failed' ? 'failure' : 'edit',
+          event_type: nextStatus === 'failed' ? 'failure' : 'edit',
           message: `Moved status from ${c.status} to ${nextStatus}`,
         },
       );
@@ -67,9 +63,9 @@ export function ProductionBoardPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Production &amp; Reprint Board</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">Production Board</h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Track active prints, failures, and reprints across FDM &amp; SLA. {filtered.length} cases, newest first.
+            Track active prints and failures across FDM &amp; SLA. {filtered.length} cases, newest first.
           </p>
         </div>
 
@@ -88,7 +84,7 @@ export function ProductionBoardPage() {
       {isLoading ? (
         <LogoLoader label="Loading board" />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {COLUMNS.map((col) => {
             const allInColumn = filtered.filter((c) => c.status === col.id);
             const colCases = allInColumn.slice(0, col.id === 'logged' ? 18 : 50);
@@ -134,17 +130,6 @@ export function ProductionBoardPage() {
                               {c.printer_name || 'Unassigned'}
                             </span>
                             <div className="flex items-center gap-1 shrink-0">
-                              {col.id !== 'reprint' && (
-                                <button
-                                  type="button"
-                                  disabled={movingId === c.id}
-                                  onClick={() => moveStatus(c, 'reprint')}
-                                  title="Flag Reprint"
-                                  className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 text-[10px] font-bold hover:bg-amber-100 inline-flex items-center gap-1"
-                                >
-                                  <RotateCcw className="w-3 h-3" /> Reprint
-                                </button>
-                              )}
                               {col.id !== 'logged' && (
                                 <button
                                   type="button"

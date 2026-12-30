@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   FileBox,
   FolderOpen,
   History,
-  RotateCcw,
   Trash2,
   X,
 } from 'lucide-react';
@@ -39,9 +37,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
   const [priority, setPriority] = useState<CasePriority>(protoCase?.priority ?? 'normal');
   const [status, setStatus] = useState<CaseStatus>(protoCase?.status ?? 'logged');
   const [noteText, setNoteText] = useState('');
-  const [reprintAdd, setReprintAdd] = useState(1);
   const [saving, setSaving] = useState(false);
-  const [reprintCount, setReprintCount] = useState(protoCase?.reprint_count ?? 0);
 
   useEffect(() => {
     if (!protoCase) return;
@@ -52,7 +48,6 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
     setPriority(protoCase.priority ?? 'normal');
     setStatus(protoCase.status ?? 'logged');
     setNoteText('');
-    setReprintCount(protoCase.reprint_count ?? 0);
   }, [protoCase]);
 
   const { data: files = [], isLoading: loadingFiles } = useQuery({
@@ -102,34 +97,6 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
           ? { event_type: 'note', message: noteText.trim() }
           : undefined,
       );
-      setNoteText('');
-      await queryClient.invalidateQueries({ queryKey: ['cases'] });
-      await queryClient.invalidateQueries({ queryKey: ['caseNotes', protoCase.id] });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleLogReprint = async () => {
-    setSaving(true);
-    try {
-      const nextCount = reprintCount + reprintAdd;
-      await protoService.updateCase(
-        protoCase.id,
-        {
-          reprint_count: nextCount,
-          status: 'reprint',
-        },
-        profile,
-        {
-          event_type: 'reprint',
-          reprint_units: reprintAdd,
-          message: noteText.trim() || `Logged ${reprintAdd} reprint unit(s)`,
-        },
-      );
-      // protoCase is a snapshot, so logging twice in a row must build on the new count
-      setReprintCount(nextCount);
-      setStatus('reprint');
       setNoteText('');
       await queryClient.invalidateQueries({ queryKey: ['cases'] });
       await queryClient.invalidateQueries({ queryKey: ['caseNotes', protoCase.id] });
@@ -190,7 +157,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
             </div>
             <div className="text-base font-extrabold text-slate-900">{formatDentalBreakdown(protoCase)}</div>
             {protoCase.category === 'SLA_DENTAL' && (
-              <div className="grid grid-cols-2 gap-2 pt-1 text-center">
+              <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                 <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
                   <div className="text-[11px] text-slate-500">Lower Trays</div>
                   <div className="text-sm font-bold text-slate-900">{protoCase.lower_trays}</div>
@@ -204,6 +171,12 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                   {protoCase.upper_range && (
                     <div className="text-[11px] text-slate-500 truncate">{protoCase.upper_range}</div>
                   )}
+                </div>
+                <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
+                  <div className="text-[11px] text-slate-500">Template</div>
+                  <div className="text-sm font-bold text-sky-700">
+                    {protoCase.template_count}
+                  </div>
                 </div>
               </div>
             )}
@@ -314,7 +287,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Case Status</label>
                 <select
@@ -324,33 +297,8 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                 >
                   <option value="logged">Logged (Done)</option>
                   <option value="printing">In Printing</option>
-                  <option value="reprint">Reprint Required</option>
                   <option value="failed">Failed</option>
                 </select>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
-                  Quick Reprint Log (Current: {protoCase.reprint_count})
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={reprintAdd}
-                    onChange={(e) => setReprintAdd(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-16 px-2.5 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50"
-                  />
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={handleLogReprint}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Add Reprint
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -360,7 +308,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                 rows={2}
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
-                placeholder={protoCase.notes || 'Optional note (e.g. tray 4 failed support, reprinted)...'}
+                placeholder={protoCase.notes || 'Optional note (e.g. tray 4 failed support)...'}
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-slate-50"
               />
             </div>
@@ -418,12 +366,14 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                        f.part_kind === 'archive'
-                          ? 'bg-slate-100 text-slate-500'
-                          : 'bg-emerald-100 text-emerald-800'
+                        f.part_kind === 'template'
+                          ? 'bg-sky-100 text-sky-800'
+                          : f.part_kind === 'archive'
+                            ? 'bg-slate-100 text-slate-500'
+                            : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {f.part_kind === 'template' ? 'model' : f.part_kind}
+                      {f.part_kind}
                     </span>
                   </div>
                 ))}
@@ -446,7 +396,6 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                       <span>{formatIstDateTime(n.created_at)}</span>
                     </div>
                     <div className="text-slate-800 mt-0.5 flex items-center gap-1.5">
-                      {n.event_type === 'reprint' && <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
                       <span>{n.message}</span>
                     </div>
                   </div>

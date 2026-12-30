@@ -2,7 +2,7 @@ export type UserRole = 'ADMIN' | 'STAFF';
 
 export type ProtoCategory = 'FDM' | 'SLA_NORMAL' | 'SLA_DENTAL' | 'SLA_JEWELLERY';
 
-export type CaseStatus = 'logged' | 'printing' | 'failed' | 'reprint';
+export type CaseStatus = 'logged' | 'printing' | 'failed';
 
 export type CasePriority = 'low' | 'normal' | 'high' | 'urgent';
 
@@ -10,7 +10,7 @@ export type CaseSource = 'folder_sync' | 'manual' | 'browser_import';
 
 export type PrinterWorkingMode = 'auto' | 'active' | 'maintenance' | 'disabled';
 
-export type ShopTaskCategory = 'print_prep' | 'post_process' | 'maintenance' | 'reprint' | 'delivery';
+export type ShopTaskCategory = 'print_prep' | 'post_process' | 'maintenance' | 'delivery';
 
 export type ShopTaskStatus = 'pending' | 'in_progress' | 'done';
 
@@ -52,7 +52,6 @@ export interface ProtoCase {
   material_used_amount?: number | null;
   assigned_to?: string | null;
   priority?: CasePriority;
-  reprint_count: number;
   status: CaseStatus;
   source: CaseSource;
   logged_by: string | null;
@@ -83,8 +82,7 @@ export interface ProtoCaseNote {
   case_id: string;
   author_id: string | null;
   author_name: string | null;
-  event_type: 'note' | 'reprint' | 'failure' | 'edit' | 'synced';
-  reprint_units: number;
+  event_type: 'note' | 'failure' | 'edit' | 'synced';
   message: string;
   created_at: string;
 }

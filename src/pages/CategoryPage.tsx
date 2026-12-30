@@ -5,7 +5,7 @@ import { protoService } from '@/services/protoService';
 import { LogoLoader } from '@/components/LogoLoader';
 import { CATEGORY_META, type ProtoCase, type ProtoCategory } from '@/types/domain';
 import { formatDisplayDate } from '@/utils/dates';
-import { exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
+import { exportWorkLogXlsx, formatDentalBreakdown, sumTrays } from '@/utils/export';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 import { AddCaseModal } from '@/components/AddCaseModal';
 
@@ -40,10 +40,8 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
   }, [cases, clientFilter, search]);
 
   const totals = useMemo(() => {
-    const lower = filtered.reduce((s, c) => s + c.lower_trays, 0);
-    const upper = filtered.reduce((s, c) => s + c.upper_trays, 0);
     const units = filtered.reduce((s, c) => s + c.total_units, 0);
-    return { lower, upper, units };
+    return { units };
   }, [filtered]);
 
   return (
@@ -54,7 +52,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
           <p className="text-xs sm:text-sm text-slate-500">
             {filtered.length} case(s) ·{' '}
             {category === 'SLA_DENTAL'
-              ? `Lower: ${totals.lower} | Upper: ${totals.upper} | Total: ${totals.units}`
+              ? `${sumTrays(filtered).parts} = ${totals.units} total trays`
               : `Total ${meta.unitLabel}: ${totals.units}`}
           </p>
         </div>
@@ -137,6 +135,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                     <>
                       <th className="py-3 px-4">Lower</th>
                       <th className="py-3 px-4">Upper</th>
+                      <th className="py-3 px-4">Template</th>
                       <th className="py-3 px-4 text-right">Total</th>
                     </>
                   ) : (
@@ -172,6 +171,9 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-700">
                           {c.upper_trays > 0 ? `${c.upper_range ?? ''} (${c.upper_trays})` : '—'}
+                        </td>
+                        <td className="py-3 px-4 text-xs font-bold text-sky-700">
+                          {c.template_count || '—'}
                         </td>
                         <td className="py-3 px-4 text-right font-bold text-ink">
                           {c.total_units}

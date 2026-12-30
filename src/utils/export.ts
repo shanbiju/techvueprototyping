@@ -16,9 +16,25 @@ export function formatDentalBreakdown(c: ProtoCase): string {
     const bits: string[] = [];
     if (c.lower_trays > 0) bits.push(`L: ${c.lower_range ?? c.lower_trays} (${c.lower_trays})`);
     if (c.upper_trays > 0) bits.push(`U: ${c.upper_range ?? c.upper_trays} (${c.upper_trays})`);
-    return bits.join(' | ') || `${c.total_units}`;
+    if (c.template_count > 0) bits.push(`Template: ${c.template_count}`);
+    return bits.length > 0 ? `${bits.join(' + ')} = ${c.total_units}` : `${c.total_units}`;
   }
   return `${c.total_units} ${CATEGORY_META[c.category].unitLabel.toLowerCase()}`;
+}
+
+/** Totals over dental cases, e.g. parts "Lower 24 + Upper 25 + Template 1" and total 50. */
+export function sumTrays(cases: ProtoCase[]): { parts: string; total: number } {
+  const sum = (pick: (c: ProtoCase) => number) => cases.reduce((s, c) => s + pick(c), 0);
+  const lower = sum((c) => c.lower_trays);
+  const upper = sum((c) => c.upper_trays);
+  const template = sum((c) => c.template_count);
+  const total = sum((c) => c.total_units);
+  // Files not named upper or lower; shown so the parts always add up to the total
+  const other = total - lower - upper - template;
+  const parts = [`Lower ${lower}`, `Upper ${upper}`];
+  if (other > 0) parts.push(`Other ${other}`);
+  parts.push(`Template ${template}`);
+  return { parts: parts.join(' + '), total };
 }
 
 export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): string {
@@ -27,7 +43,7 @@ export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): str
   const fdm = cases.filter((c) => c.category === 'FDM');
   const slaNormal = cases.filter((c) => c.category === 'SLA_NORMAL');
 
-  const dentalTrays = dental.reduce((sum, c) => sum + c.lower_trays + c.upper_trays, 0);
+  const trays = sumTrays(dental);
   const jewelleryUnits = jewellery.reduce((sum, c) => sum + c.total_units, 0);
   const fdmUnits = fdm.reduce((sum, c) => sum + c.total_units, 0);
   const slaUnits = slaNormal.reduce((sum, c) => sum + c.total_units, 0);
@@ -40,7 +56,7 @@ export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): str
   if (dental.length > 0) {
     lines.push(
       '',
-      `*Dental (${dental.length} cases | ${dentalTrays} Trays):*`,
+      `*Dental (${dental.length} cases | ${trays.parts} = ${trays.total} Trays):*`,
     );
     for (const c of dental) {
       lines.push(`• ${c.client_name} — ${c.case_name}: ${formatDentalBreakdown(c)}`);
@@ -100,6 +116,7 @@ export async function exportWorkLogXlsx(
       'Patient / Case Name',
       'Lower Trays',
       'Upper Trays',
+      'Templates',
       'Total Units',
       'Breakdown',
       'Files',
@@ -107,7 +124,6 @@ export async function exportWorkLogXlsx(
       'Printer',
       'Material',
       'Status',
-      'Reprints',
       'Notes',
     ];
 
@@ -126,6 +142,7 @@ export async function exportWorkLogXlsx(
         sanitizeSpreadsheetCell(c.case_name),
         c.lower_trays,
         c.upper_trays,
+        c.template_count,
         c.total_units,
         sanitizeSpreadsheetCell(formatDentalBreakdown(c)),
         c.file_count,
@@ -133,13 +150,12 @@ export async function exportWorkLogXlsx(
         sanitizeSpreadsheetCell(c.printer_name ?? ''),
         sanitizeSpreadsheetCell(c.material_name ?? ''),
         c.status.toUpperCase(),
-        c.reprint_count,
         sanitizeSpreadsheetCell(c.notes ?? ''),
       ]);
     }
 
     ws.columns.forEach((col, idx) => {
-      col.width = idx === 8 ? 32 : idx === 4 || idx === 3 ? 22 : 14;
+      col.width = idx === 9 ? 32 : idx === 4 || idx === 3 ? 22 : 14;
     });
   };
 

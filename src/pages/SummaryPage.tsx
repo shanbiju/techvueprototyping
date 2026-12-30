@@ -34,8 +34,8 @@ export function SummaryPage() {
         casesCount: number;
         lowerTrays: number;
         upperTrays: number;
+        templates: number;
         totalUnits: number;
-        reprints: number;
       }
     >();
 
@@ -47,14 +47,14 @@ export function SummaryPage() {
         casesCount: 0,
         lowerTrays: 0,
         upperTrays: 0,
+        templates: 0,
         totalUnits: 0,
-        reprints: 0,
       };
       existing.casesCount += 1;
       existing.lowerTrays += c.lower_trays;
       existing.upperTrays += c.upper_trays;
+      existing.templates += c.template_count;
       existing.totalUnits += c.total_units;
-      existing.reprints += c.reprint_count;
       map.set(key, existing);
     }
 
@@ -68,10 +68,10 @@ export function SummaryPage() {
           cases: acc.cases + g.casesCount,
           lower: acc.lower + g.lowerTrays,
           upper: acc.upper + g.upperTrays,
+          t: acc.t + g.templates,
           units: acc.units + g.totalUnits,
-          reprints: acc.reprints + g.reprints,
         }),
-        { cases: 0, lower: 0, upper: 0, units: 0, reprints: 0 },
+        { cases: 0, lower: 0, upper: 0, t: 0, units: 0 },
       ),
     [grouped],
   );
@@ -84,7 +84,7 @@ export function SummaryPage() {
             Doctor &amp; Client Summary
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            Exact tray, design, and part totals per Doctor / Customer over any date range.
+            Exact tray, template, design, and part totals per Doctor / Customer over any date range.
           </p>
         </div>
         <button
@@ -166,7 +166,7 @@ export function SummaryPage() {
                   <th className="py-3 px-4 text-right">Cases</th>
                   <th className="py-3 px-4 text-right">Lower</th>
                   <th className="py-3 px-4 text-right">Upper</th>
-                  <th className="py-3 px-4 text-right">Reprints</th>
+                  <th className="py-3 px-4 text-right">Template</th>
                   <th className="py-3 px-4 text-right">Total Units</th>
                 </tr>
               </thead>
@@ -184,7 +184,9 @@ export function SummaryPage() {
                       <td className="py-3 px-4 text-right text-slate-700">{g.casesCount}</td>
                       <td className="py-3 px-4 text-right text-slate-700">{g.lowerTrays || '—'}</td>
                       <td className="py-3 px-4 text-right text-slate-700">{g.upperTrays || '—'}</td>
-                      <td className="py-3 px-4 text-right text-amber-700">{g.reprints || '—'}</td>
+                      <td className="py-3 px-4 text-right font-semibold text-sky-700">
+                        {g.templates || '—'}
+                      </td>
                       <td className="py-3 px-4 text-right font-bold text-ink">{g.totalUnits}</td>
                     </tr>
                   );
@@ -198,7 +200,7 @@ export function SummaryPage() {
                   <td className="py-3 px-4 text-right">{grandTotals.cases}</td>
                   <td className="py-3 px-4 text-right">{grandTotals.lower}</td>
                   <td className="py-3 px-4 text-right">{grandTotals.upper}</td>
-                  <td className="py-3 px-4 text-right text-amber-700">{grandTotals.reprints}</td>
+                  <td className="py-3 px-4 text-right text-sky-700">{grandTotals.t}</td>
                   <td className="py-3 px-4 text-right">{grandTotals.units}</td>
                 </tr>
               </tfoot>

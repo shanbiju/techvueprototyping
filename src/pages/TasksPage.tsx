@@ -12,7 +12,6 @@ const TASK_CAT_LABELS: Record<ShopTaskCategory, string> = {
   print_prep: 'Print Prep',
   post_process: 'Post-Processing',
   maintenance: 'Printer Maintenance',
-  reprint: 'Reprint Follow-Up',
   delivery: 'Dispatch / Delivery',
 };
 
@@ -87,7 +86,7 @@ export function TasksPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-            Shop Tasks &amp; Maintenance
+            Office Tasks &amp; Maintenance
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
             Vat cleaning, FEP replacement, nozzle checks, post-processing &amp; dispatch reminders.
@@ -132,7 +131,6 @@ export function TasksPage() {
             <option value="maintenance">Maintenance</option>
             <option value="print_prep">Print Prep</option>
             <option value="post_process">Post-Process</option>
-            <option value="reprint">Reprint</option>
             <option value="delivery">Delivery</option>
           </select>
           <select

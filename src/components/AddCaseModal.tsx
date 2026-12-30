@@ -28,6 +28,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
   const [caseDate, setCaseDate] = useState(defaultDate || getIstTodayKey());
   const [lowerTrays, setLowerTrays] = useState(0);
   const [upperTrays, setUpperTrays] = useState(0);
+  const [templateCount, setTemplateCount] = useState(0);
   const [totalUnits, setTotalUnits] = useState(1);
   const [printerName, setPrinterName] = useState('');
   const [materialName, setMaterialName] = useState('');
@@ -101,13 +102,14 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
     setBusy(true);
     try {
       const isDental = category === 'SLA_DENTAL';
-      const computedUnits = isDental ? lowerTrays + upperTrays : totalUnits;
+      const computedUnits = isDental ? lowerTrays + upperTrays + templateCount : totalUnits;
       let summary = `${computedUnits} parts`;
       if (isDental) {
         const parts: string[] = [];
         if (lowerTrays > 0) parts.push(`L: ${lowerTrays}`);
         if (upperTrays > 0) parts.push(`U: ${upperTrays}`);
-        summary = parts.join(' | ');
+        if (templateCount > 0) parts.push(`Template: ${templateCount}`);
+        summary = `${parts.join(' + ')} = ${computedUnits}`;
       }
       await protoService.createManualCase(
         {
@@ -119,6 +121,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
           lower_range: isDental && lowerTrays > 0 ? String(lowerTrays) : null,
           upper_trays: isDental ? upperTrays : 0,
           upper_range: isDental && upperTrays > 0 ? String(upperTrays) : null,
+          template_count: isDental ? templateCount : 0,
           total_units: computedUnits,
           tray_summary: summary,
           printer_name: printerName || null,
@@ -189,8 +192,8 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
               <p className="text-xs text-slate-600 leading-relaxed">
                 Select <code className="bg-slate-100 px-1.5 py-0.5 rounded">G:\Sreehari (May 2026)</code> (or one of{' '}
                 <strong>Dental</strong>, <strong>Jewellery</strong>, <strong>1) FDM</strong>,{' '}
-                <strong>2) SLA</strong>). Files stay on your computer — only STL counts, Upper/Lower tray ranges
-                (templates included), and dates are synced.
+                <strong>2) SLA</strong>). Files stay on your computer — only STL counts, Upper/Lower tray ranges,
+                Templates, and dates are synced.
               </p>
               <input
                 ref={folderInputRef}
@@ -271,7 +274,7 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
               </div>
 
               {category === 'SLA_DENTAL' ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Lower Trays</label>
                     <input
@@ -289,6 +292,16 @@ export function AddCaseModal({ open, onClose, defaultCategory = 'SLA_DENTAL', de
                       min={0}
                       value={upperTrays}
                       onChange={(e) => setUpperTrays(Math.max(0, Number(e.target.value) || 0))}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Templates</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={templateCount}
+                      onChange={(e) => setTemplateCount(Math.max(0, Number(e.target.value) || 0))}
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"
                     />
                   </div>

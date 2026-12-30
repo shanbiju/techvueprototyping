@@ -23,7 +23,7 @@ import {
   type ProtoCategory,
 } from '@/types/domain';
 import { formatAddedTime, formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
-import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown } from '@/utils/export';
+import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown, sumTrays } from '@/utils/export';
 import { formatRemaining, getLiveStatus, groupPrinters, isFinishedStatus, isPrintingStatus } from '@/utils/printers';
 import { PrinterGroupHeader, PrinterOptions } from '@/components/PrinterGroups';
 import { LogoLoader } from '@/components/LogoLoader';
@@ -130,29 +130,23 @@ export function WorkLogPage() {
 
   const metrics = useMemo(() => {
     const dental = filteredCases.filter((c) => c.category === 'SLA_DENTAL');
-    const dentalTrays = dental.reduce((sum, c) => sum + c.lower_trays + c.upper_trays, 0);
-    const jewelleryUnits = filteredCases
-      .filter((c) => c.category === 'SLA_JEWELLERY')
-      .reduce((sum, c) => sum + c.total_units, 0);
-    const fdmUnits = filteredCases
-      .filter((c) => c.category === 'FDM')
-      .reduce((sum, c) => sum + c.total_units, 0);
-    const slaUnits = filteredCases
-      .filter((c) => c.category === 'SLA_NORMAL')
-      .reduce((sum, c) => sum + c.total_units, 0);
-    const reprints = filteredCases.reduce((sum, c) => sum + c.reprint_count, 0);
+    const trays = sumTrays(dental);
+    const jewellery = filteredCases.filter((c) => c.category === 'SLA_JEWELLERY');
+    const fdm = filteredCases.filter((c) => c.category === 'FDM');
+    const countUnits = (list: ProtoCase[]) => list.reduce((sum, c) => sum + c.total_units, 0);
+    const slaUnits = countUnits(filteredCases.filter((c) => c.category === 'SLA_NORMAL'));
     const activePrintingCount = livePrinters.filter((p) =>
       isPrintingStatus(getLiveStatus(p)),
     ).length;
 
     return {
-      totalCases: filteredCases.length,
       dentalCases: dental.length,
-      dentalTrays,
-      jewelleryUnits,
-      fdmUnits,
+      trays,
+      jewelleryCases: jewellery.length,
+      jewelleryUnits: countUnits(jewellery),
+      fdmCases: fdm.length,
+      fdmUnits: countUnits(fdm),
       slaUnits,
-      reprints,
       activePrintingCount,
     };
   }, [filteredCases, livePrinters]);
@@ -279,35 +273,39 @@ export function WorkLogPage() {
       {/* 2x2 Vibrant Metric Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="rounded-3xl bg-[#65C449] text-white p-4 sm:p-5 shadow-md shadow-emerald-500/15">
-          <div className="text-xs font-semibold text-white/90">Cases Logged</div>
-          <div className="text-3xl font-extrabold mt-2 tracking-tight">{metrics.totalCases}</div>
-          <div className="text-[11px] text-white/85 mt-1">{dateLabel}</div>
+          <div className="text-xs font-semibold text-white/90">Dental Cases &amp; Trays</div>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
+            <span className="whitespace-nowrap">
+              <span className="text-3xl font-extrabold tracking-tight">{metrics.dentalCases}</span>{' '}
+              <span className="text-xs font-semibold">{metrics.dentalCases === 1 ? 'case' : 'cases'}</span>
+            </span>
+            <span className="whitespace-nowrap">
+              <span className="text-3xl font-extrabold tracking-tight">{metrics.trays.total}</span>{' '}
+              <span className="text-xs font-semibold">{metrics.trays.total === 1 ? 'tray' : 'trays'}</span>
+            </span>
+          </div>
+          <div className="text-[11px] text-white/85 mt-1">{metrics.trays.parts}</div>
         </div>
 
         <div className="rounded-3xl bg-[#EB5058] text-white p-4 sm:p-5 shadow-md shadow-rose-500/15">
-          <div className="text-xs font-semibold text-white/90">Active / Reprints</div>
+          <div className="text-xs font-semibold text-white/90">Printing Now</div>
           <div className="text-3xl font-extrabold mt-2 tracking-tight">{metrics.activePrintingCount}</div>
-          <div className="text-[11px] text-white/85 mt-1">
-            Printing now · {metrics.reprints} reprint(s)
-          </div>
+          <div className="text-[11px] text-white/85 mt-1">of {livePrinters.length} printer(s)</div>
         </div>
 
         <div className="rounded-3xl bg-[#F7B844] text-white p-4 sm:p-5 shadow-md shadow-amber-500/15">
-          <div className="text-xs font-semibold text-white/90">Dental Trays</div>
-          <div className="text-3xl font-extrabold mt-2 tracking-tight">
-            {metrics.dentalTrays}
+          <div className="text-xs font-semibold text-white/90">FDM Printing</div>
+          <div className="text-3xl font-extrabold mt-2 tracking-tight">{metrics.fdmUnits}</div>
+          <div className="text-[11px] text-white/85 mt-1">
+            {metrics.fdmCases} FDM case(s)
+            {metrics.slaUnits > 0 && ` · ${metrics.slaUnits} normal SLA`}
           </div>
-          <div className="text-[11px] text-white/85 mt-1">{metrics.dentalCases} dental case(s)</div>
         </div>
 
         <div className="rounded-3xl bg-[#4B8DF8] text-white p-4 sm:p-5 shadow-md shadow-blue-500/15">
-          <div className="text-xs font-semibold text-white/90">FDM · SLA · Jewel</div>
-          <div className="text-3xl font-extrabold mt-2 tracking-tight">
-            {metrics.fdmUnits + metrics.slaUnits + metrics.jewelleryUnits}
-          </div>
-          <div className="text-[11px] text-white/85 mt-1">
-            {metrics.fdmUnits} FDM · {metrics.slaUnits} SLA · {metrics.jewelleryUnits} Jwl
-          </div>
+          <div className="text-xs font-semibold text-white/90">Jewel Files</div>
+          <div className="text-3xl font-extrabold mt-2 tracking-tight">{metrics.jewelleryUnits}</div>
+          <div className="text-[11px] text-white/85 mt-1">{metrics.jewelleryCases} jewellery case(s)</div>
         </div>
       </div>
 
@@ -484,7 +482,6 @@ export function WorkLogPage() {
             <option value="ALL">All Statuses</option>
             <option value="logged">Logged (Done)</option>
             <option value="printing">In Printing</option>
-            <option value="reprint">Reprint Required</option>
             <option value="failed">Failed</option>
           </select>
           <select
@@ -533,7 +530,6 @@ export function WorkLogPage() {
               <option value="" className="text-slate-900">Change Status...</option>
               <option value="logged" className="text-slate-900">Logged (Done)</option>
               <option value="printing" className="text-slate-900">In Printing</option>
-              <option value="reprint" className="text-slate-900">Reprint</option>
               <option value="failed" className="text-slate-900">Failed</option>
             </select>
             <button
@@ -708,9 +704,7 @@ export function WorkLogPage() {
                           </div>
                           <span
                             className={`inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              c.status === 'reprint'
-                                ? 'bg-amber-100 text-amber-800'
-                                : c.status === 'failed'
+                              c.status === 'failed'
                                   ? 'bg-rose-100 text-rose-800'
                                   : c.status === 'printing'
                                     ? 'bg-blue-100 text-blue-700'

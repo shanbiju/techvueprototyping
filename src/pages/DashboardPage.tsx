@@ -149,7 +149,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile label="Cases today" value={pending ? '–' : todayCases.length} detail={pending ? 'Waiting for data' : `${todayUnits} units`} to="/log" />
         <StatTile label="Printing now" value={printingCount} detail={`${onlineCount} of ${activePrinters.length} printers online`} to="/team" />
-        <StatTile label="Reprints and failures" value={attention.length} detail="Not resolved yet" to="/board" />
+        <StatTile label="Failed prints" value={attention.length} detail="Not resolved yet" to="/board" />
         <StatTile label="Open tasks" value={openTasks.length} detail={overdue > 0 ? `${overdue} overdue` : `${mine} assigned to you`} to="/tasks" />
       </div>
 
@@ -192,7 +192,7 @@ export function DashboardPage() {
           </section>
           <section className="tv-card p-4 sm:p-5">
             <h2 className="text-sm font-bold text-slate-900 mb-1">Needs attention</h2>
-            <CaseList cases={attention.slice(0, 5)} empty="No reprints or failures waiting." onSelect={setSelected} />
+            <CaseList cases={attention.slice(0, 5)} empty="No failed prints waiting." onSelect={setSelected} />
           </section>
         </div>
       </div>

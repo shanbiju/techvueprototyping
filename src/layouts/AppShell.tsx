@@ -39,7 +39,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/', label: 'Dashboard', icon: LayoutDashboard },
       { to: '/log', label: 'Work log', icon: ClipboardList },
       { to: '/board', label: 'Production board', icon: Kanban },
-      { to: '/tasks', label: 'Shop tasks', icon: ListTodo },
+      { to: '/tasks', label: 'Office tasks', icon: ListTodo },
     ],
   },
   {
@@ -67,7 +67,7 @@ const MOBILE_NAV: NavItem[] = [
   { to: '/log', label: 'Log', icon: ClipboardList },
   { to: '/board', label: 'Board', icon: Kanban },
   { to: '/team', label: 'Printers', icon: Cpu },
-  { to: '/tasks', label: 'Tasks', icon: ListTodo },
+  { to: '/tasks', label: 'Office', icon: ListTodo },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

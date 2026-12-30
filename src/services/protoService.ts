@@ -85,12 +85,11 @@ function createInitialLocalDb(): LocalDbState {
       upper_range: '1-14',
       template_count: 0,
       total_units: 28,
-      tray_summary: 'L: 1-14 (14) | U: 1-14 (14) = 28',
+      tray_summary: 'L: 1-14 (14) + U: 1-14 (14) = 28',
       file_count: 28,
       primary_format: 'STL',
       printer_name: 'Phrozen Sonic Mighty / Mega',
       material_name: 'Dental Model Resin',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -110,16 +109,15 @@ function createInitialLocalDb(): LocalDbState {
       folder_path: 'G:\\Sreehari (May 2026)\\Dental\\Arjun Thankaraj\\23-12-2026::Bobi Navin',
       lower_trays: 0,
       lower_range: null,
-      upper_trays: 16,
+      upper_trays: 15,
       upper_range: '1-11, 18-21',
       template_count: 1,
       total_units: 16,
-      tray_summary: 'U: 1-11, 18-21 (16) = 16',
+      tray_summary: 'U: 1-11, 18-21 (15) + Template: 1 = 16',
       file_count: 16,
       primary_format: 'STL',
       printer_name: 'Phrozen Sonic Mighty / Mega',
       material_name: 'Dental Model Resin',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -137,18 +135,17 @@ function createInitialLocalDb(): LocalDbState {
       case_name: 'NAJIYA',
       case_date: today,
       folder_path: 'G:\\Sreehari (May 2026)\\Dental\\Dr Juwin\\08-12-2026::NAJIYA',
-      lower_trays: 1,
-      lower_range: '1',
-      upper_trays: 1,
-      upper_range: '1',
+      lower_trays: 0,
+      lower_range: null,
+      upper_trays: 0,
+      upper_range: null,
       template_count: 2,
       total_units: 2,
-      tray_summary: 'L: 1 (1) | U: 1 (1) = 2',
+      tray_summary: 'Template: 2 = 2',
       file_count: 2,
       primary_format: 'STL',
       printer_name: 'Phrozen Sonic Mighty / Mega',
       material_name: 'Dental Model Resin',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -177,7 +174,6 @@ function createInitialLocalDb(): LocalDbState {
       primary_format: 'STL',
       printer_name: 'Phrozen Sonic Mighty / Mega',
       material_name: 'Castable Wax Resin',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -206,7 +202,6 @@ function createInitialLocalDb(): LocalDbState {
       primary_format: '3MF',
       printer_name: 'Bambu Lab X1C / P1S',
       material_name: 'PLA+',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -235,7 +230,6 @@ function createInitialLocalDb(): LocalDbState {
       primary_format: 'FORM',
       printer_name: 'Formlabs Form 3/4',
       material_name: 'Tough / Standard Resin',
-      reprint_count: 0,
       status: 'logged',
       source: 'folder_sync',
       logged_by: opId,
@@ -431,19 +425,19 @@ export const protoService = {
     return rows.sort((a, b) => b.case_date.localeCompare(a.case_date));
   },
 
-  /** Every unresolved reprint or failure, whatever its date. */
+  /** Every unresolved failure, whatever its date. */
   async listAttentionCases(): Promise<ProtoCase[]> {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase
         .from('proto_cases')
         .select('*')
-        .in('status', ['reprint', 'failed'])
+        .eq('status', 'failed')
         .order('updated_at', { ascending: false })
         .limit(500);
       if (error) throw new Error(error.message);
       return (data ?? []) as ProtoCase[];
     }
-    return readLocalDb().cases.filter((c) => c.status === 'reprint' || c.status === 'failed');
+    return readLocalDb().cases.filter((c) => c.status === 'failed');
   },
 
   async listCaseFiles(caseId: string): Promise<ProtoCaseFile[]> {
@@ -483,7 +477,6 @@ export const protoService = {
         | 'printer_name'
         | 'material_name'
         | 'notes'
-        | 'reprint_count'
         | 'total_units'
         | 'assigned_to'
         | 'priority'
@@ -491,7 +484,7 @@ export const protoService = {
       >
     >,
     author?: ProtoProfile | null,
-    noteEntry?: { event_type: ProtoCaseNote['event_type']; reprint_units?: number; message: string },
+    noteEntry?: { event_type: ProtoCaseNote['event_type']; message: string },
   ): Promise<ProtoCase> {
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase
@@ -508,7 +501,6 @@ export const protoService = {
           author_id: author?.id ?? null,
           author_name: author?.full_name ?? 'Staff',
           event_type: noteEntry.event_type,
-          reprint_units: noteEntry.reprint_units ?? 0,
           message: noteEntry.message,
         });
         if (noteErr) throw new Error(`Case saved, but its history note failed: ${noteErr.message}`);
@@ -532,7 +524,6 @@ export const protoService = {
         author_id: author?.id ?? null,
         author_name: author?.full_name ?? 'Staff',
         event_type: noteEntry.event_type,
-        reprint_units: noteEntry.reprint_units ?? 0,
         message: noteEntry.message,
         created_at: new Date().toISOString(),
       });
@@ -614,7 +605,6 @@ export const protoService = {
       primary_format: 'MANUAL',
       printer_name: input.printer_name || null,
       material_name: input.material_name || null,
-      reprint_count: 0,
       status: input.status ?? 'logged',
       source: 'manual',
       logged_by: author?.id ?? null,
@@ -666,7 +656,6 @@ export const protoService = {
         primary_format: c.primary_format,
         printer_name: idx >= 0 ? db.cases[idx].printer_name : null,
         material_name: idx >= 0 ? db.cases[idx].material_name : null,
-        reprint_count: idx >= 0 ? db.cases[idx].reprint_count : 0,
         status: idx >= 0 ? db.cases[idx].status : 'logged',
         source: 'browser_import',
         logged_by: null,

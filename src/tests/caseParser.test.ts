@@ -6,6 +6,8 @@ import {
   parseFolderDate,
 } from '@/utils/caseParser';
 import { formatAddedTime } from '@/utils/dates';
+import { sumTrays } from '@/utils/export';
+import type { ProtoCase } from '@/types/domain';
 
 describe('caseParser', () => {
   it('parses folder dates cleanly including double-hyphens and 2-digit years', () => {
@@ -52,14 +54,15 @@ describe('caseParser', () => {
     expect(files(['Upper 12.stl', 'Upper 13.stl']).total_units).toBe(2);
   });
 
-  it('counts templates as models, also beside a model with the same number', () => {
-    const [c] = buildCasesFromFileList('G:\\Work', ['Upper jaw - 01 - Model', 'Upper jaw - 02 - Model', 'Upper jaw - 01 - Template', 'Lower jaw - 05 - Template', 'Template'].map((n) => ({
+  it('shows lower + upper + template with the total at the end', () => {
+    const [c] = buildCasesFromFileList('G:\\Work', ['Lower jaw - 01 - Model', 'Upper jaw - 01 - Model', 'Upper jaw - 02 - Model', 'Upper jaw - 01 - Template'].map((n) => ({
       relativePath: `Dental/N/29-12-2026/S/${n}.stl`, sizeBytes: 1, modifiedAt: '2026-12-29T10:00:00Z',
     })));
     expect(c).toMatchObject({
-      upper_trays: 3, upper_range: '1-2', lower_trays: 1, lower_range: '5', template_count: 3, total_units: 5,
-      tray_summary: 'L: 5 (1) | U: 1-2 (3) = 5',
+      lower_trays: 1, upper_trays: 2, template_count: 1, total_units: 4,
+      tray_summary: 'L: 1 (1) + U: 1-2 (2) + Template: 1 = 4',
     });
+    expect(sumTrays([c, c] as unknown as ProtoCase[])).toEqual({ parts: 'Lower 2 + Upper 4 + Template 2', total: 8 });
   });
 
   it('keeps when each file was added, and the newest one for the case', () => {
@@ -108,7 +111,7 @@ describe('caseParser', () => {
       upper_trays: 2,
       template_count: 0,
       total_units: 5,
-      tray_summary: 'L: 1-3 (3) | U: 1-2 (2) = 5',
+      tray_summary: 'L: 1-3 (3) + U: 1-2 (2) = 5',
     });
 
     const najiya = cases.find((c) => c.case_name === 'NAJIYA');
@@ -116,9 +119,7 @@ describe('caseParser', () => {
       category: 'SLA_DENTAL',
       template_count: 2,
       total_units: 2,
-      lower_trays: 1,
-      upper_trays: 1,
-      tray_summary: 'L: 1 (1) | U: 1 (1) = 2',
+      tray_summary: 'Template: 2 = 2',
     });
 
     const jewel = cases.find((c) => c.category === 'SLA_JEWELLERY');
