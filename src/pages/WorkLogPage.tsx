@@ -3,9 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Box,
-  Check,
   CheckSquare,
-  Copy,
   Download,
   FolderUp,
   Layers,
@@ -23,11 +21,10 @@ import {
   type ProtoCategory,
 } from '@/types/domain';
 import { formatAddedTime, formatDisplayDate, getIstTodayKey, getIstYesterdayKey } from '@/utils/dates';
-import { buildWhatsAppSummary, exportWorkLogXlsx, formatDentalBreakdown, sumTrays } from '@/utils/export';
+import { exportWorkLogXlsx, formatDentalBreakdown, sumTrays } from '@/utils/export';
 import { formatRemaining, getLiveStatus, groupPrinters, isFinishedStatus, isPrintingStatus } from '@/utils/printers';
 import { PrinterGroupHeader, PrinterOptions } from '@/components/PrinterGroups';
 import { LogoLoader } from '@/components/LogoLoader';
-import { showToast } from '@/lib/toast';
 import { CaseDetailDrawer } from '@/components/CaseDetailDrawer';
 import { AddCaseModal } from '@/components/AddCaseModal';
 
@@ -57,7 +54,6 @@ export function WorkLogPage() {
   const [search, setSearch] = useState(urlQuery);
   const [selectedCase, setSelectedCase] = useState<ProtoCase | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   // The header search can run again while this page is already open; it covers all dates
   useEffect(() => {
@@ -195,18 +191,6 @@ export function WorkLogPage() {
     }
   };
 
-  const handleCopySummary = async () => {
-    const text = buildWhatsAppSummary(dateLabel, filteredCases);
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      showToast('error', 'Copying was blocked by this browser.');
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const handleExportXlsx = async () => {
     const targetCases =
       selectedIds.size > 0
@@ -240,15 +224,6 @@ export function WorkLogPage() {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
-          </button>
-          <button
-            type="button"
-            onClick={handleCopySummary}
-            disabled={filteredCases.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-semibold bg-surface border border-slate-200/80 shadow-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'WhatsApp'}
           </button>
           <button
             type="button"

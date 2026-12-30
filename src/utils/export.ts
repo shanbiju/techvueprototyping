@@ -37,56 +37,6 @@ export function sumTrays(cases: ProtoCase[]): { parts: string; total: number } {
   return { parts: parts.join(' + '), total };
 }
 
-export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): string {
-  const dental = cases.filter((c) => c.category === 'SLA_DENTAL');
-  const jewellery = cases.filter((c) => c.category === 'SLA_JEWELLERY');
-  const fdm = cases.filter((c) => c.category === 'FDM');
-  const slaNormal = cases.filter((c) => c.category === 'SLA_NORMAL');
-
-  const trays = sumTrays(dental);
-  const jewelleryUnits = jewellery.reduce((sum, c) => sum + c.total_units, 0);
-  const fdmUnits = fdm.reduce((sum, c) => sum + c.total_units, 0);
-  const slaUnits = slaNormal.reduce((sum, c) => sum + c.total_units, 0);
-
-  const lines: string[] = [
-    `*TechVue Prototyping — Daily Work Log (${dateLabel})*`,
-    `Total Cases: ${cases.length}`,
-  ];
-
-  if (dental.length > 0) {
-    lines.push(
-      '',
-      `*Dental (${dental.length} cases | ${trays.parts} = ${trays.total} Trays):*`,
-    );
-    for (const c of dental) {
-      lines.push(`• ${c.client_name} — ${c.case_name}: ${formatDentalBreakdown(c)}`);
-    }
-  }
-
-  if (jewellery.length > 0) {
-    lines.push('', `*Jewellery (${jewellery.length} cases | ${jewelleryUnits} designs):*`);
-    for (const c of jewellery) {
-      lines.push(`• ${c.client_name} — ${c.case_name}: ${c.total_units} design(s)`);
-    }
-  }
-
-  if (fdm.length > 0) {
-    lines.push('', `*FDM (${fdm.length} cases | ${fdmUnits} parts):*`);
-    for (const c of fdm) {
-      lines.push(`• ${c.client_name} — ${c.case_name}: ${c.total_units} part(s) (${c.primary_format ?? 'STL'})`);
-    }
-  }
-
-  if (slaNormal.length > 0) {
-    lines.push('', `*Normal SLA (${slaNormal.length} cases | ${slaUnits} parts):*`);
-    for (const c of slaNormal) {
-      lines.push(`• ${c.client_name} — ${c.case_name}: ${c.total_units} part(s) (${c.primary_format ?? 'STL'})`);
-    }
-  }
-
-  return lines.join('\n');
-}
-
 export async function exportWorkLogXlsx(
   filename: string,
   title: string,
