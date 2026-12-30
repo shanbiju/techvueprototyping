@@ -216,8 +216,7 @@ export function summarizeDentalFiles(parsedFiles) {
   let lowerUntaggedModels = 0;
   let upperUntaggedModels = 0;
   let unarchModels = 0;
-  let lowerTemplates = 0;
-  let upperTemplates = 0;
+  const numberedTemplates = new Set();
   let otherTemplates = 0;
   let lowerExtra = 0;
   let upperExtra = 0;
@@ -228,9 +227,12 @@ export function summarizeDentalFiles(parsedFiles) {
     if (!PRINTABLE_EXTENSIONS.has(pf.file_ext)) continue;
 
     if (pf.part_kind === 'template') {
-      if (pf.arch === 'lower') lowerTemplates += 1;
-      else if (pf.arch === 'upper') upperTemplates += 1;
-      else otherTemplates += 1;
+      // Like trays, the same numbered template saved again in a subfolder is a copy, not another print
+      if (pf.arch !== 'none' && pf.tray_number !== null && pf.tray_number !== undefined) {
+        numberedTemplates.add(`${pf.arch} ${pf.tray_number}`);
+      } else {
+        otherTemplates += 1;
+      }
       continue;
     }
 
@@ -262,7 +264,7 @@ export function summarizeDentalFiles(parsedFiles) {
 
   const lowerTrays = lowerUnique.length + lowerUntaggedModels + lowerExtra;
   const upperTrays = upperUnique.length + upperUntaggedModels + upperExtra;
-  const templateCount = lowerTemplates + upperTemplates + otherTemplates;
+  const templateCount = numberedTemplates.size + otherTemplates;
   const totalUnits = lowerTrays + upperTrays + unarchModels + templateCount;
 
   const lowerRange =

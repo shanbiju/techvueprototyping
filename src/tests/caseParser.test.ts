@@ -65,6 +65,14 @@ describe('caseParser', () => {
     expect(sumTrays([c, c] as unknown as ProtoCase[])).toEqual({ parts: 'Lower 2 + Upper 4 + Template 2', total: 8 });
   });
 
+  it('counts a template saved again in a subfolder only once', () => {
+    const [c] = buildCasesFromFileList('G:\\Work', [
+      'Upper jaw - 01 - Model.stl', 'Upper jaw - 01 - Template.stl', 'Lower jaw - 01 - Template.stl', 'Upper jaw - 02 - Template.stl',
+      'STL/Upper jaw - 01 - Model.stl.stl', 'STL/Upper jaw - 01 - Template.stl.stl', 'New folder/New folder/Upper jaw - 01 - Template.stl_A.stl',
+    ].map((n) => ({ relativePath: `Dental/N/29-12-2026/S/${n}`, sizeBytes: 1, modifiedAt: '2026-12-29T10:00:00Z' })));
+    expect(c).toMatchObject({ upper_trays: 1, lower_trays: 0, template_count: 3, total_units: 4 });
+  });
+
   it('keeps when each file was added, and the newest one for the case', () => {
     const [c] = buildCasesFromFileList('G:\\Work', [
       { relativePath: 'Dental/N/29-12-2026/S/Upper 1.stl', sizeBytes: 1, modifiedAt: '2026-12-28T20:43:51Z', addedAt: '2026-12-29T03:59:47Z' },
