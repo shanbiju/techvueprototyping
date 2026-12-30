@@ -94,7 +94,6 @@ export function formatClinicWeeklyReportText(
   ];
 
   let totalUnits = 0;
-  let totalTemplates = 0;
 
   for (const date of sortedDates) {
     lines.push(`*Date: ${formatDateWithWeekday(date)}*`);
@@ -102,13 +101,11 @@ export function formatClinicWeeklyReportText(
     const dayCases = (byDate.get(date) ?? []).sort((a, b) => a.case_name.localeCompare(b.case_name));
     for (const c of dayCases) {
       totalUnits += c.total_units;
-      totalTemplates += c.template_count;
       const paddedName = c.case_name.padEnd(maxNameLen + 2);
       const qtyLabel = `${c.total_units} Qty`.padEnd(8);
       const archBits: string[] = [];
       if (c.lower_trays > 0) archBits.push(`L:${c.lower_range ?? c.lower_trays}(${c.lower_trays})`);
       if (c.upper_trays > 0) archBits.push(`U:${c.upper_range ?? c.upper_trays}(${c.upper_trays})`);
-      if (c.template_count > 0) archBits.push(`${c.template_count}T`);
       lines.push(`${paddedName} ${qtyLabel} [${archBits.join(' | ') || 'Model'}]`);
     }
     lines.push('```');
@@ -116,8 +113,7 @@ export function formatClinicWeeklyReportText(
   }
 
   if (showTotalQty) {
-    const tNote = totalTemplates > 0 ? ` (incl. ${totalTemplates}T)` : '';
-    lines.push(`*Total Quantity: ${totalUnits}${tNote}*`);
+    lines.push(`*Total Quantity: ${totalUnits}*`);
   }
 
   return lines.join('\n').trim();
@@ -181,7 +177,6 @@ export function DentalPage() {
         datesMap: Map<string, ProtoCase[]>;
         lowerTrays: number;
         upperTrays: number;
-        templates: number;
         totalUnits: number;
       }
     >();
@@ -195,7 +190,6 @@ export function DentalPage() {
           datesMap: new Map<string, ProtoCase[]>(),
           lowerTrays: 0,
           upperTrays: 0,
-          templates: 0,
           totalUnits: 0,
         };
         map.set(c.client_name, group);
@@ -203,7 +197,6 @@ export function DentalPage() {
       group.cases.push(c);
       group.lowerTrays += c.lower_trays;
       group.upperTrays += c.upper_trays;
-      group.templates += c.template_count;
       group.totalUnits += c.total_units;
 
       const dayArr = group.datesMap.get(c.case_date) ?? [];
@@ -221,10 +214,9 @@ export function DentalPage() {
           cases: acc.cases + 1,
           lower: acc.lower + c.lower_trays,
           upper: acc.upper + c.upper_trays,
-          t: acc.t + c.template_count,
           units: acc.units + c.total_units,
         }),
-        { cases: 0, lower: 0, upper: 0, t: 0, units: 0 },
+        { cases: 0, lower: 0, upper: 0, units: 0 },
       ),
     [scopedCases],
   );
@@ -247,8 +239,7 @@ export function DentalPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-ink">SLA Dental Arch</h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            {totals.cases} case(s) · Lower: {totals.lower} · Upper: {totals.upper} · Templates:{' '}
-            <strong className="text-sky-700">{totals.t}T</strong> · Total: {totals.units}
+            {totals.cases} case(s) · Lower: {totals.lower} · Upper: {totals.upper} · Total: {totals.units}
           </p>
         </div>
 
@@ -439,7 +430,6 @@ export function DentalPage() {
                     <h2 className="text-base font-bold">{group.clinicName}</h2>
                     <div className="text-xs text-white/75">
                       {group.cases.length} case(s) · Lower: {group.lowerTrays} · Upper: {group.upperTrays}
-                      {group.templates > 0 ? ` · Templates: ${group.templates}T` : ''}
                     </div>
                   </div>
                   <div className="text-right">
@@ -466,7 +456,6 @@ export function DentalPage() {
                                 <th className="py-2 px-3">Case / Patient Name</th>
                                 <th className="py-2 px-3">Lower Arch</th>
                                 <th className="py-2 px-3">Upper Arch</th>
-                                <th className="py-2 px-3">T</th>
                                 <th className="py-2 px-3 text-right">Qty</th>
                               </tr>
                             </thead>
@@ -483,9 +472,6 @@ export function DentalPage() {
                                   </td>
                                   <td className="py-2.5 px-3 text-slate-700">
                                     {c.upper_trays > 0 ? `${c.upper_range ?? ''} (${c.upper_trays})` : '—'}
-                                  </td>
-                                  <td className="py-2.5 px-3 font-bold text-sky-700">
-                                    {c.template_count > 0 ? `${c.template_count}T` : '—'}
                                   </td>
                                   <td className="py-2.5 px-3 text-right font-bold text-ink">
                                     {c.total_units}
@@ -521,7 +507,6 @@ export function DentalPage() {
                       <h3 className="font-bold text-base text-ink">{group.clinicName}</h3>
                       <div className="text-xs text-slate-500">
                         {group.cases.length} cases · {group.totalUnits} Qty
-                        {group.templates > 0 ? ` (incl. ${group.templates}T)` : ''}
                       </div>
                     </div>
                   </div>
@@ -570,7 +555,6 @@ export function DentalPage() {
                   <th className="py-3 px-4">Patient / Case</th>
                   <th className="py-3 px-4">Lower</th>
                   <th className="py-3 px-4">Upper</th>
-                  <th className="py-3 px-4">T</th>
                   <th className="py-3 px-4 text-right">Total</th>
                 </tr>
               </thead>
@@ -594,9 +578,6 @@ export function DentalPage() {
                     </td>
                     <td className="py-3 px-4 text-xs text-slate-700">
                       {c.upper_trays > 0 ? `${c.upper_range ?? ''} (${c.upper_trays})` : '—'}
-                    </td>
-                    <td className="py-3 px-4 text-xs font-bold text-sky-700">
-                      {c.template_count > 0 ? `${c.template_count}T` : '—'}
                     </td>
                     <td className="py-3 px-4 text-right font-bold text-ink">{c.total_units}</td>
                   </tr>

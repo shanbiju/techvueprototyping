@@ -42,9 +42,8 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
   const totals = useMemo(() => {
     const lower = filtered.reduce((s, c) => s + c.lower_trays, 0);
     const upper = filtered.reduce((s, c) => s + c.upper_trays, 0);
-    const templates = filtered.reduce((s, c) => s + c.template_count, 0);
     const units = filtered.reduce((s, c) => s + c.total_units, 0);
-    return { lower, upper, templates, units };
+    return { lower, upper, units };
   }, [filtered]);
 
   return (
@@ -55,7 +54,7 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
           <p className="text-xs sm:text-sm text-slate-500">
             {filtered.length} case(s) ·{' '}
             {category === 'SLA_DENTAL'
-              ? `Lower: ${totals.lower} | Upper: ${totals.upper} | Templates: ${totals.templates}T | Total: ${totals.units}`
+              ? `Lower: ${totals.lower} | Upper: ${totals.upper} | Total: ${totals.units}`
               : `Total ${meta.unitLabel}: ${totals.units}`}
           </p>
         </div>
@@ -138,7 +137,6 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                     <>
                       <th className="py-3 px-4">Lower</th>
                       <th className="py-3 px-4">Upper</th>
-                      <th className="py-3 px-4">T</th>
                       <th className="py-3 px-4 text-right">Total</th>
                     </>
                   ) : (
@@ -174,9 +172,6 @@ export function CategoryPage({ category }: { category: ProtoCategory }) {
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-700">
                           {c.upper_trays > 0 ? `${c.upper_range ?? ''} (${c.upper_trays})` : '—'}
-                        </td>
-                        <td className="py-3 px-4 text-xs font-bold text-sky-700">
-                          {c.template_count > 0 ? `${c.template_count}T` : '—'}
                         </td>
                         <td className="py-3 px-4 text-right font-bold text-ink">
                           {c.total_units}

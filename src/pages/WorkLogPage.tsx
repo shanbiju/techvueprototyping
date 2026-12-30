@@ -131,7 +131,6 @@ export function WorkLogPage() {
   const metrics = useMemo(() => {
     const dental = filteredCases.filter((c) => c.category === 'SLA_DENTAL');
     const dentalTrays = dental.reduce((sum, c) => sum + c.lower_trays + c.upper_trays, 0);
-    const dentalT = dental.reduce((sum, c) => sum + c.template_count, 0);
     const jewelleryUnits = filteredCases
       .filter((c) => c.category === 'SLA_JEWELLERY')
       .reduce((sum, c) => sum + c.total_units, 0);
@@ -150,7 +149,6 @@ export function WorkLogPage() {
       totalCases: filteredCases.length,
       dentalCases: dental.length,
       dentalTrays,
-      dentalT,
       jewelleryUnits,
       fdmUnits,
       slaUnits,
@@ -298,7 +296,6 @@ export function WorkLogPage() {
           <div className="text-xs font-semibold text-white/90">Dental Trays</div>
           <div className="text-3xl font-extrabold mt-2 tracking-tight">
             {metrics.dentalTrays}
-            {metrics.dentalT > 0 && <span className="text-lg font-bold ml-1">+{metrics.dentalT}T</span>}
           </div>
           <div className="text-[11px] text-white/85 mt-1">{metrics.dentalCases} dental case(s)</div>
         </div>

@@ -130,7 +130,7 @@ export function parseDentalFileName(fileName) {
 
   const normalized = base.trim();
 
-  // Detect Template -> displayed as T
+  // Templates count as models; the kind is kept only so a template is not taken for a copy of a tray
   const isTemplate = /\btemplate\b/i.test(normalized) || /-\s*template\b/i.test(normalized);
 
   // Detect Arch
@@ -208,7 +208,8 @@ function isExtraPiece(file, siblingNames) {
 }
 
 /**
- * Computes Dental tray counts, ranges, and clean summary with T notation for templates.
+ * Computes Dental tray counts, ranges, and clean summary. Each template counts as one more model of
+ * its arch; template_count says how many of the units are templates and is not added on top.
  */
 export function summarizeDentalFiles(parsedFiles) {
   const lowerNumbers = [];
@@ -216,6 +217,8 @@ export function summarizeDentalFiles(parsedFiles) {
   let lowerUntaggedModels = 0;
   let upperUntaggedModels = 0;
   let unarchModels = 0;
+  const lowerTemplateNumbers = [];
+  const upperTemplateNumbers = [];
   let lowerTemplates = 0;
   let upperTemplates = 0;
   let otherTemplates = 0;
@@ -228,9 +231,16 @@ export function summarizeDentalFiles(parsedFiles) {
     if (!PRINTABLE_EXTENSIONS.has(pf.file_ext)) continue;
 
     if (pf.part_kind === 'template') {
-      if (pf.arch === 'lower') lowerTemplates += 1;
-      else if (pf.arch === 'upper') upperTemplates += 1;
-      else otherTemplates += 1;
+      const hasNumber = pf.tray_number !== null && pf.tray_number !== undefined;
+      if (pf.arch === 'lower') {
+        lowerTemplates += 1;
+        if (hasNumber) lowerTemplateNumbers.push(pf.tray_number);
+      } else if (pf.arch === 'upper') {
+        upperTemplates += 1;
+        if (hasNumber) upperTemplateNumbers.push(pf.tray_number);
+      } else {
+        otherTemplates += 1;
+      }
       continue;
     }
 
@@ -260,53 +270,23 @@ export function summarizeDentalFiles(parsedFiles) {
   const lowerUnique = [...new Set(lowerNumbers)].sort((a, b) => a - b);
   const upperUnique = [...new Set(upperNumbers)].sort((a, b) => a - b);
 
-  const lowerTrays = lowerUnique.length + lowerUntaggedModels + lowerExtra;
-  const upperTrays = upperUnique.length + upperUntaggedModels + upperExtra;
+  // "Upper 01 - Template" beside "Upper 01 - Model" is two prints, so templates add to the count
+  const lowerTrays = lowerUnique.length + lowerUntaggedModels + lowerExtra + lowerTemplates;
+  const upperTrays = upperUnique.length + upperUntaggedModels + upperExtra + upperTemplates;
   const templateCount = lowerTemplates + upperTemplates + otherTemplates;
-  const totalUnits = lowerTrays + upperTrays + unarchModels + templateCount;
+  const otherModels = unarchModels + otherTemplates;
+  const totalUnits = lowerTrays + upperTrays + otherModels;
 
-  const lowerRange =
-    lowerUnique.length > 0
-      ? formatNumberRanges(lowerUnique)
-      : lowerUntaggedModels > 0
-        ? `${lowerUntaggedModels}`
-        : null;
-  const upperRange =
-    upperUnique.length > 0
-      ? formatNumberRanges(upperUnique)
-      : upperUntaggedModels > 0
-        ? `${upperUntaggedModels}`
-        : null;
+  const describeRange = (numbers, count) => (numbers.length > 0 ? formatNumberRanges(numbers) : count > 0 ? `${count}` : null);
+  const lowerRange = describeRange([...lowerUnique, ...lowerTemplateNumbers], lowerTrays);
+  const upperRange = describeRange([...upperUnique, ...upperTemplateNumbers], upperTrays);
 
   const parts = [];
-  if (lowerTrays > 0 || lowerTemplates > 0) {
-    const lBits = [];
-    if (lowerTrays > 0) lBits.push(`${lowerRange} (${lowerTrays})`);
-    if (lowerTemplates > 0) lBits.push(`${lowerTemplates}T`);
-    parts.push(`L: ${lBits.join(' + ')}`);
-  }
-  if (upperTrays > 0 || upperTemplates > 0) {
-    const uBits = [];
-    if (upperTrays > 0) uBits.push(`${upperRange} (${upperTrays})`);
-    if (upperTemplates > 0) uBits.push(`${upperTemplates}T`);
-    parts.push(`U: ${uBits.join(' + ')}`);
-  }
-  if (otherTemplates > 0) {
-    parts.push(`${otherTemplates}T`);
-  }
-  if (unarchModels > 0 && lowerTrays === 0 && upperTrays === 0) {
-    parts.push(`${unarchModels} STL`);
-  }
+  if (lowerTrays > 0) parts.push(`L: ${lowerRange} (${lowerTrays})`);
+  if (upperTrays > 0) parts.push(`U: ${upperRange} (${upperTrays})`);
+  if (otherModels > 0 && parts.length === 0) parts.push(`${otherModels} STL`);
 
-  const modelTotal = lowerTrays + upperTrays + unarchModels;
-  let traySummary = parts.join(' | ');
-  if (parts.length > 0 && modelTotal > 0 && templateCount > 0) {
-    traySummary += ` · Total ${modelTotal} + ${templateCount}T`;
-  } else if (parts.length > 0 && modelTotal > 0) {
-    traySummary += ` = ${modelTotal}`;
-  } else if (parts.length > 0 && templateCount > 0 && modelTotal === 0) {
-    traySummary += ` (${templateCount}T)`;
-  }
+  const traySummary = parts.length > 0 ? `${parts.join(' | ')} = ${totalUnits}` : '';
 
   return {
     lower_trays: lowerTrays,

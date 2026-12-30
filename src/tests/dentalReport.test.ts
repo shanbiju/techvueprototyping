@@ -11,7 +11,7 @@ describe('DentalPage SLA Dental Arch helpers', () => {
     expect(range.endFormatted).toBe('02/01/2027');
   });
 
-  it('formats per-clinic weekly report showing each individual case and T templates', () => {
+  it('formats per-clinic weekly report showing each individual case, templates included', () => {
     const sampleCases: ProtoCase[] = [
       {
         id: '1',
@@ -50,13 +50,13 @@ describe('DentalPage SLA Dental Arch helpers', () => {
         case_name: 'Angelena',
         case_date: '2026-12-28',
         folder_path: 'G:\\Dental\\Nikhil\\28-12-2026\\Angelena',
-        lower_trays: 3,
+        lower_trays: 4,
         lower_range: '1-3',
-        upper_trays: 35,
+        upper_trays: 36,
         upper_range: '1-35',
         template_count: 2,
         total_units: 40,
-        tray_summary: 'L: 1-3 (3) + 1T | U: 1-35 (35) + 1T · Total 38 + 2T',
+        tray_summary: 'L: 1-3 (4) | U: 1-35 (36) = 40',
         file_count: 40,
         primary_format: 'STL',
         printer_name: null,
@@ -85,7 +85,7 @@ describe('DentalPage SLA Dental Arch helpers', () => {
     expect(report).toContain('Aagni');
     expect(report).toContain('28 Qty');
     expect(report).toContain('Angelena');
-    expect(report).toContain('2T');
-    expect(report).toContain('*Total Quantity: 68 (incl. 2T)*');
+    expect(report).toContain('[L:1-3(4) | U:1-35(36)]');
+    expect(report).toContain('*Total Quantity: 68*');
   });
 });

@@ -21,7 +21,7 @@ describe('caseParser', () => {
     expect(formatNumberRanges([3])).toBe('3');
   });
 
-  it('parses Dental Upper/Lower models and Template files as T', () => {
+  it('parses Dental Upper/Lower models and Template files', () => {
     expect(parseDentalFileName('aagani pradeep co sreejith kk Lower 14.stl')).toMatchObject({
       arch: 'lower',
       trayNumber: 14,
@@ -50,6 +50,16 @@ describe('caseParser', () => {
     expect(files(['Upper 13.stl', 'print/Upper 13.stl', 'Upper 13 - Copy.stl', 'Upper 13.stl_A.stl']).total_units).toBe(1);
     // Deleting the extra piece brings the count back down
     expect(files(['Upper 12.stl', 'Upper 13.stl']).total_units).toBe(2);
+  });
+
+  it('counts templates as models, also beside a model with the same number', () => {
+    const [c] = buildCasesFromFileList('G:\\Work', ['Upper jaw - 01 - Model', 'Upper jaw - 02 - Model', 'Upper jaw - 01 - Template', 'Lower jaw - 05 - Template', 'Template'].map((n) => ({
+      relativePath: `Dental/N/29-12-2026/S/${n}.stl`, sizeBytes: 1, modifiedAt: '2026-12-29T10:00:00Z',
+    })));
+    expect(c).toMatchObject({
+      upper_trays: 3, upper_range: '1-2', lower_trays: 1, lower_range: '5', template_count: 3, total_units: 5,
+      tray_summary: 'L: 5 (1) | U: 1-2 (3) = 5',
+    });
   });
 
   it('keeps when each file was added, and the newest one for the case', () => {
@@ -106,7 +116,9 @@ describe('caseParser', () => {
       category: 'SLA_DENTAL',
       template_count: 2,
       total_units: 2,
-      tray_summary: 'L: 1T | U: 1T (2T)',
+      lower_trays: 1,
+      upper_trays: 1,
+      tray_summary: 'L: 1 (1) | U: 1 (1) = 2',
     });
 
     const jewel = cases.find((c) => c.category === 'SLA_JEWELLERY');

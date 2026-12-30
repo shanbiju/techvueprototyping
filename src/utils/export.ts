@@ -16,7 +16,6 @@ export function formatDentalBreakdown(c: ProtoCase): string {
     const bits: string[] = [];
     if (c.lower_trays > 0) bits.push(`L: ${c.lower_range ?? c.lower_trays} (${c.lower_trays})`);
     if (c.upper_trays > 0) bits.push(`U: ${c.upper_range ?? c.upper_trays} (${c.upper_trays})`);
-    if (c.template_count > 0) bits.push(`${c.template_count}T`);
     return bits.join(' | ') || `${c.total_units}`;
   }
   return `${c.total_units} ${CATEGORY_META[c.category].unitLabel.toLowerCase()}`;
@@ -29,7 +28,6 @@ export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): str
   const slaNormal = cases.filter((c) => c.category === 'SLA_NORMAL');
 
   const dentalTrays = dental.reduce((sum, c) => sum + c.lower_trays + c.upper_trays, 0);
-  const dentalT = dental.reduce((sum, c) => sum + c.template_count, 0);
   const jewelleryUnits = jewellery.reduce((sum, c) => sum + c.total_units, 0);
   const fdmUnits = fdm.reduce((sum, c) => sum + c.total_units, 0);
   const slaUnits = slaNormal.reduce((sum, c) => sum + c.total_units, 0);
@@ -42,7 +40,7 @@ export function buildWhatsAppSummary(dateLabel: string, cases: ProtoCase[]): str
   if (dental.length > 0) {
     lines.push(
       '',
-      `*Dental (${dental.length} cases | ${dentalTrays} Trays${dentalT > 0 ? ` + ${dentalT}T` : ''}):*`,
+      `*Dental (${dental.length} cases | ${dentalTrays} Trays):*`,
     );
     for (const c of dental) {
       lines.push(`• ${c.client_name} — ${c.case_name}: ${formatDentalBreakdown(c)}`);
@@ -102,7 +100,6 @@ export async function exportWorkLogXlsx(
       'Patient / Case Name',
       'Lower Trays',
       'Upper Trays',
-      'Templates (T)',
       'Total Units',
       'Breakdown',
       'Files',
@@ -129,7 +126,6 @@ export async function exportWorkLogXlsx(
         sanitizeSpreadsheetCell(c.case_name),
         c.lower_trays,
         c.upper_trays,
-        c.template_count > 0 ? `${c.template_count}T` : '0',
         c.total_units,
         sanitizeSpreadsheetCell(formatDentalBreakdown(c)),
         c.file_count,
@@ -143,7 +139,7 @@ export async function exportWorkLogXlsx(
     }
 
     ws.columns.forEach((col, idx) => {
-      col.width = idx === 9 ? 32 : idx === 4 || idx === 3 ? 22 : 14;
+      col.width = idx === 8 ? 32 : idx === 4 || idx === 3 ? 22 : 14;
     });
   };
 

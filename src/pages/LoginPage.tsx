@@ -52,14 +52,14 @@ export function LoginPage() {
             Automatic daily tracking for FDM, Normal SLA, Dental &amp; Jewellery.
           </h2>
           <p className="text-white/75 text-sm leading-relaxed">
-            Synced automatically from your production folders — counting Upper/Lower dental trays, Templates (T), jewellery designs, and FDM/SLA parts without manual entry.
+            Synced automatically from your production folders — counting Upper/Lower dental trays and templates, jewellery designs, and FDM/SLA parts without manual entry.
           </p>
           <div className="grid grid-cols-2 gap-4 pt-2">
             <div className="rounded-xl bg-white/5 border border-white/10 p-4">
               <div className="text-emerald-400 font-semibold text-sm flex items-center gap-1.5">
                 <Layers className="w-4 h-4" /> Smart STL Counter
               </div>
-              <div className="text-xs text-white/75 mt-1">Auto-parses Lower/Upper ranges &amp; T templates</div>
+              <div className="text-xs text-white/75 mt-1">Auto-parses Lower/Upper ranges, templates included</div>
             </div>
             <div className="rounded-xl bg-white/5 border border-white/10 p-4">
               <div className="text-sky-400 font-semibold text-sm">Zero Extra Clicks</div>

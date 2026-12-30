@@ -190,7 +190,7 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
             </div>
             <div className="text-base font-extrabold text-slate-900">{formatDentalBreakdown(protoCase)}</div>
             {protoCase.category === 'SLA_DENTAL' && (
-              <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div className="grid grid-cols-2 gap-2 pt-1 text-center">
                 <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
                   <div className="text-[11px] text-slate-500">Lower Trays</div>
                   <div className="text-sm font-bold text-slate-900">{protoCase.lower_trays}</div>
@@ -204,12 +204,6 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                   {protoCase.upper_range && (
                     <div className="text-[11px] text-slate-500 truncate">{protoCase.upper_range}</div>
                   )}
-                </div>
-                <div className="rounded-xl bg-surface border border-slate-200/70 p-2">
-                  <div className="text-[11px] text-slate-500">Template (T)</div>
-                  <div className="text-sm font-bold text-sky-700">
-                    {protoCase.template_count > 0 ? `${protoCase.template_count}T` : '0'}
-                  </div>
                 </div>
               </div>
             )}
@@ -424,14 +418,12 @@ export function CaseDetailDrawer({ protoCase, onClose }: Props) {
                     </div>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                        f.part_kind === 'template'
-                          ? 'bg-sky-100 text-sky-800'
-                          : f.part_kind === 'archive'
-                            ? 'bg-slate-100 text-slate-500'
-                            : 'bg-emerald-100 text-emerald-800'
+                        f.part_kind === 'archive'
+                          ? 'bg-slate-100 text-slate-500'
+                          : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {f.part_kind === 'template' ? 'T' : f.part_kind}
+                      {f.part_kind === 'template' ? 'model' : f.part_kind}
                     </span>
                   </div>
                 ))}
